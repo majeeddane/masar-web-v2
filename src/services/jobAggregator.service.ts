@@ -155,14 +155,18 @@ export class JobAggregatorService {
             return { uniqueJobs: rawJobs, duplicateCount: 0 };
         }
 
-        const { data: existingJobs, error } = await supabase
-            .from('jobs')
-            .select('application_link')
-            .in('application_link', urls);
+        // chunked: a single .in() with ~900 URLs exceeds the request URL limit and silently disabled dedupe
+        const existingJobs: any[] = [];
+        let error: any = null;
+        for (let i = 0; i < urls.length && !error; i += 40) {
+            const { data, error: e } = await supabase.from('jobs').select('application_link').in('application_link', urls.slice(i, i + 40));
+            if (e) error = e; else existingJobs.push(...(data || []));
+        }
 
         if (error) {
-            console.warn('⚠️ تعذر فحص التكرار من Supabase، سيتم الاستمرار:', error.message);
-            return { uniqueJobs: rawJobs, duplicateCount: 0 };
+            // fail closed: if we cannot check duplicates, import nothing this run
+            console.warn('⚠️ duplicate check failed, importing nothing this run:', error.message);
+            return { uniqueJobs: [], duplicateCount: rawJobs.length };
         }
 
         const existingSet = new Set<string>();
@@ -188,7 +192,8 @@ export class JobAggregatorService {
 
     // 5. محرك المزامنة والمعالجة الشاملة
     async runSync(options: SyncOptions = {}): Promise<SyncReport> {
-        const limitPerSource = options.limitPerSource || 10;
+        const envLimit = parseInt(process.env.JOBS_PER_RUN || '30', 10);
+        const limitPerSource = Math.min(Math.max(options.limitPerSource || envLimit || 30, 1), 60);
         const source = options.source || 'all';
 
         const report: SyncReport = {
@@ -220,6 +225,18 @@ export class JobAggregatorService {
         const { uniqueJobs, duplicateCount } = await this.filterDuplicates(rawJobsList);
         report.alreadyExisted = duplicateCount;
         // limit new jobs processed per run (AI rewrite time); the rest are picked up on the next daily run
+        // second dedupe layer: same title + company (+ city) already imported or repeated inside this batch
+        const normKey = (t: string, c: string, l?: string) => `${t}|${c}|${l || ''}`.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, ' ').trim();
+        {
+            const sb = getAdminSupabase();
+            const { data: recent } = await sb.from('jobs').select('title, company_name, location').eq('user_id', syncUserId).like('application_link', JOBIBA_JOB_PREFIX + '%').limit(10000);
+            const have = new Set((recent || []).map((r: any) => normKey(r.title, r.company_name)));
+            const seenBatch = new Set<string>();
+            for (let i = uniqueJobs.length - 1; i >= 0; i--) {
+                const k = normKey(uniqueJobs[i].title, uniqueJobs[i].company);
+                if (seenBatch.has(k) || have.has(k)) { uniqueJobs.splice(i, 1); report.alreadyExisted++; } else seenBatch.add(k);
+            }
+        }
         uniqueJobs.splice(limitPerSource);
         report.newJobsProcessed = uniqueJobs.length;
 
@@ -229,11 +246,19 @@ export class JobAggregatorService {
 
         const defaultUserId: string = syncUserId;
 
-        // معالجة الوظائف بالذكاء الاصطناعي وحفظها في قاعدة البيانات
-        for (const rawJob of uniqueJobs) {
+        // Clean + format every job (AI in small parallel batches with a global time budget; the rest use deterministic formatting)
+        const deadline = Date.now() + 40_000;
+        const processedList: Array<ProcessedRealJob> = [];
+        for (let i = 0; i < uniqueJobs.length; i += 5) {
+            const chunk = uniqueJobs.slice(i, i + 5);
+            const useAI = Date.now() < deadline;
+            processedList.push(...await Promise.all(chunk.map(j => processRealJobWithAI(j, { useAI, timeoutMs: 15000 }))));
+        }
+
+        for (let idx = 0; idx < uniqueJobs.length; idx++) {
+            const rawJob = uniqueJobs[idx];
             try {
-                console.log(`🤖 معالجة وظيفة بالذكاء الاصطناعي: ${rawJob.title} (${rawJob.company})...`);
-                const processed = await processRealJobWithAI(rawJob);
+                const processed = processedList[idx];
 
                 const payload = {
                     user_id: defaultUserId,

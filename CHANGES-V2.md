@@ -57,3 +57,10 @@ NOT done: the bad rows still exist in Supabase. To remove for good run `npm run 
 
 ## Batch 10
 - /api/generate-post now requires the signed admin session (401 otherwise); build no longer needs OPENAI_API_KEY.
+
+## Batch 11 (daily AI pipeline)
+- Contacts (phone/email) are extracted by regex from the original text only; Saudi mobile numbers normalised to +966; AI never supplies contacts.
+- AI (Gemini) rewrites/translates to Arabic into a fixed template; every field validated (category from the list, city Saudi, no links/emails/phones in AI text). Source text treated as untrusted data (prompt-injection safe).
+- Parallel processing (5 at a time, 15s per job, 40s total budget); beyond the budget or on AI failure jobs are still published with deterministic formatting.
+- Volume: JOBS_PER_RUN env (default 30, max 60) per daily run.
+- Duplicate check fixed (the single .in() with ~900 URLs failed silently); now chunked, fail-closed, plus title+company dedupe.

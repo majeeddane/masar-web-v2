@@ -15,7 +15,7 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     try {
-        const report = await jobAggregator.runSync({ limitPerSource: 15, source: 'all' });
+        const report = await jobAggregator.runSync({ source: 'all' }) /* volume = JOBS_PER_RUN env (default 30) */;
         return NextResponse.json({ success: true, report });
     } catch (error: any) {
         console.error('[Cron Error]', error);
