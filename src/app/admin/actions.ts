@@ -3,6 +3,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { createHmac, timingSafeEqual } from 'crypto';
+import { isAdminRequest } from '@/lib/adminAuth';
 import { jobAggregator } from '@/services/jobAggregator.service';
 
 // --- Configuration ---
@@ -14,8 +15,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || ''; // no default: admin is
 const adminToken = () => createHmac('sha256', ADMIN_PASSWORD).update('masar-admin-session').digest('hex');
 const safeEq = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 async function requireAdmin() {
-    const c = (await cookies()).get('admin_session')?.value || '';
-    if (!ADMIN_PASSWORD || !safeEq(c, adminToken())) throw new Error('غير مصرح');
+    if (!(await isAdminRequest())) throw new Error('غير مصرح');
 }
 
 // Helper: Get Admin Client
