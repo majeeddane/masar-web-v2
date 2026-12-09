@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/format';
 import Link from 'next/link';
 import { Briefcase, Users, Plus, LayoutGrid, Search } from 'lucide-react';
 import { createClient } from '@/lib/supabaseServer';
@@ -72,7 +73,7 @@ export default async function EmployerDashboard() {
                                 {jobs?.map((job) => (
                                     <tr key={job.id} className="hover:bg-slate-50/50 transition-colors">
                                         <td className="px-6 py-4 font-bold text-slate-800">{job.title}</td>
-                                        <td className="px-6 py-4 text-slate-500">{new Date(job.created_at).toLocaleDateString('ar-EG')}</td>
+                                        <td className="px-6 py-4 text-slate-500">{formatDate(job.created_at)}</td>
                                         <td className="px-6 py-4">
                                             <span className="bg-blue-50 text-blue-700 px-3 py-1 rounded-lg font-bold text-sm">
                                                 {job.applications?.[0]?.count || 0} متقدم

@@ -8,14 +8,14 @@ import { Plus, Search, ArrowLeft } from 'lucide-react';
 // قائمة الأقسام المطابقة للصورة تماماً مع إيموجي لكل قسم
 const CATEGORIES = [
     { name: 'سياحة ومطاعم', emoji: '🍽️', id: 'tourism' },
-    { name: 'مهندس', emoji: '👷‍♂️', id: 'engineering' },
+    { name: 'مهندس', emoji: '👷', id: 'engineering' },
     { name: 'مبيعات وتسويق', emoji: '📈', id: 'marketing' },
     { name: 'حرفيين', emoji: '🔨', id: 'craftsmen' },
     { name: 'مقاولات', emoji: '🏗️', id: 'contracting' },
     { name: 'طب وتمريض', emoji: '🩺', id: 'medical' },
     { name: 'عمال دليفري', emoji: '🛵', id: 'delivery' },
-    { name: 'حراسة وأمن', emoji: '👮‍♂️', id: 'security' },
-    { name: 'تزين وتجميل', emoji: '💇‍♀️', id: 'beauty' },
+    { name: 'حراسة وأمن', emoji: '👮', id: 'security' },
+    { name: 'تزين وتجميل', emoji: '💇', id: 'beauty' },
     { name: 'تعليم وتدريس', emoji: '🎓', id: 'education' },
     { name: 'كمبيوتر وشبكات', emoji: '💻', id: 'it' },
     { name: 'شراكة', emoji: '🤝', id: 'partnership' },
@@ -40,7 +40,7 @@ const CATEGORIES = [
     { name: 'خياطين', emoji: '🧵', id: 'tailors' },
     { name: 'عمالة منزلية', emoji: '🏠', id: 'domestic' },
     { name: 'تقنيين تكييف وتبريد', emoji: '❄️', id: 'ac' },
-    { name: 'برمجة', emoji: '👨‍💻', id: 'programming' },
+    { name: 'برمجة', emoji: '💻', id: 'programming' },
     { name: 'محاماة وقانون', emoji: '⚖️', id: 'law' },
     { name: 'مونتاج وإخراج', emoji: '🎬', id: 'media' },
     { name: 'تصميم مواقع', emoji: '🌐', id: 'web_design' },
@@ -86,12 +86,12 @@ export default function TalentsCategoriesPage() {
             <div className="relative bg-[#0f172a] text-white pt-8 pb-24 overflow-hidden rounded-b-[3rem] shadow-2xl">
                 <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
                     <div className="absolute top-[-10%] right-[-10%] w-96 h-96 bg-[#115d9a] rounded-full blur-[100px] opacity-30"></div>
-                    <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-purple-600 rounded-full blur-[100px] opacity-30"></div>
+                    <div className="absolute bottom-[-10%] left-[-10%] w-96 h-96 bg-teal-500 rounded-full blur-[100px] opacity-30"></div>
                 </div>
 
                 <div className="relative z-10 max-w-7xl mx-auto px-6 text-center">
                     <h1 className="text-5xl md:text-6xl font-black mb-6 tracking-tight">
-                        دليل <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">الكفاءات</span>
+                        دليل <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-teal-300">الكفاءات</span>
                     </h1>
                     <p className="text-lg md:text-xl text-gray-300 max-w-2xl mx-auto mb-10 font-light">
                         المنصة الأحدث للربط بين أصحاب الأعمال والمحترفين. تصفح آلاف الملفات في تخصصك الدقيق.
@@ -130,7 +130,7 @@ export default function TalentsCategoriesPage() {
                                 href={`/talents/${encodeURIComponent(cat.name)}`}
                                 className="group relative bg-white rounded-3xl p-6 shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] border border-gray-100 transition-all duration-300 hover:-translate-y-1 overflow-hidden"
                             >
-                                <div className="absolute inset-0 bg-gradient-to-br from-blue-50 to-purple-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                                <div className="absolute inset-0 bg-gradient-to-br from-blue-50 to-teal-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
                                 <div className="relative flex flex-col items-center text-center gap-3">
                                     <div className="w-14 h-14 rounded-2xl bg-gray-50 group-hover:bg-white group-hover:shadow-md flex items-center justify-center text-3xl transition-all duration-300">

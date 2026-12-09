@@ -3,7 +3,7 @@ import { Code2, PenTool, Database, LineChart, Stethoscope, Landmark, Cog, Gradua
 
 const CATEGORIES = [
     { name: 'التكنولوجيا والبرمجة', icon: Code2, count: 120, color: 'text-blue-600', bg: 'bg-blue-50' },
-    { name: 'التصميم والإبداع', icon: PenTool, count: 85, color: 'text-purple-600', bg: 'bg-purple-50' },
+    { name: 'التصميم والإبداع', icon: PenTool, count: 85, color: 'text-teal-500', bg: 'bg-teal-50' },
     { name: 'البيانات والذكاء الاصطناعي', icon: Database, count: 45, color: 'text-teal-600', bg: 'bg-teal-50' },
     { name: 'التسويق والمبيعات', icon: LineChart, count: 200, color: 'text-orange-600', bg: 'bg-orange-50' },
     { name: 'الطب والرعاية الصحية', icon: Stethoscope, count: 150, color: 'text-red-600', bg: 'bg-red-50' },

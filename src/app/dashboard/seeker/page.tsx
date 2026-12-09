@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/format';
 
 import Link from 'next/link';
 import { Briefcase, FileText, Star, Clock, CheckCircle, XCircle } from 'lucide-react';
@@ -200,7 +201,7 @@ export default async function SeekerDashboard() {
                                                     </div>
                                                     <div>
                                                         <h3 className="font-bold text-slate-900 text-lg group-hover:text-blue-700 transition-colors">{app.jobs?.title}</h3>
-                                                        <p className="text-slate-400 text-sm">{app.jobs?.city} • {new Date(app.applied_at).toLocaleDateString('ar-EG')}</p>
+                                                        <p className="text-slate-400 text-sm">{app.jobs?.city} • {formatDate(app.applied_at)}</p>
                                                     </div>
                                                 </div>
                                                 <div className="flex flex-col items-end gap-2">

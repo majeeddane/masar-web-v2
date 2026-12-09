@@ -1,4 +1,5 @@
 'use client';
+import { postCategoryAr, formatDate } from '@/lib/format';
 import { useState, useEffect } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import { useParams } from 'next/navigation';
@@ -88,11 +89,11 @@ export default function ArticlePage() {
                                 {/* Meta */}
                                 <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mb-6">
                                     <span className="bg-blue-50 text-[#115d9a] px-3 py-1 rounded-lg font-bold">
-                                        {post.category}
+                                        {postCategoryAr(post.category)}
                                     </span>
                                     <span className="flex items-center gap-1">
                                         <Calendar className="h-4 w-4" />
-                                        {new Date(post.published_at).toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                        {formatDate(post.published_at)}
                                     </span>
                                     <span className="flex items-center gap-1">
                                         <User className="h-4 w-4" />

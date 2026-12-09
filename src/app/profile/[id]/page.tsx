@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
@@ -181,7 +182,7 @@ export default function PublicProfilePage() {
                                     <div>
                                         <p className="text-xs text-gray-500 mb-0.5">تاريخ الانضمام</p>
                                         <p className="font-semibold text-gray-900">
-                                            {new Date(profile.created_at || Date.now()).toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' })}
+                                            {formatDate(profile.created_at || Date.now())}
                                         </p>
                                     </div>
                                 </div>

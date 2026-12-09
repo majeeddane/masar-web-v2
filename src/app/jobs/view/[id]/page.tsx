@@ -1,5 +1,6 @@
 'use client';
 
+import { jobTypeAr, cleanDescription, jobSource } from '@/lib/format';
 import { useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import { useParams, useRouter } from 'next/navigation';
@@ -38,7 +39,13 @@ export default function JobDetailsPage() {
     }, [params.id, supabase]);
 
     if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-emerald-600 w-10 h-10" /></div>;
-    if (!job) return <div className="text-center py-20 font-bold">الوظيفة غير موجودة</div>;
+    if (!job || job.is_active === false) return (
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-4 text-center" dir="rtl">
+            <h1 className="text-2xl font-black text-gray-900">{job ? 'هذه الوظيفة أُغلقت' : 'الوظيفة غير موجودة'}</h1>
+            <p className="text-gray-500">{job ? 'ما عادت متاحة للتقديم. تصفح وظائف أخرى مفتوحة الحين.' : 'الرابط غير صحيح أو انحذفت الوظيفة.'}</p>
+            <a href="/jobs/search" className="rounded-2xl bg-[#115d9a] px-6 py-3 font-black text-white">تصفح الوظائف</a>
+        </div>
+    );
 
     const whatsappMessage = encodeURIComponent(`أهلاً، أنا مهتم بخصوص إعلان الوظيفة: (${job.title}) المنشور على منصة مسار.`);
     const whatsappUrl = `https://wa.me/${(job.contact_phone || job.phone_number)?.replace(/\s/g, '')}?text=${whatsappMessage}`;
@@ -73,7 +80,7 @@ export default function JobDetailsPage() {
                                         {job.job_type && (
                                             <>
                                                 <span className="text-slate-300">•</span>
-                                                <span className="text-emerald-600 font-semibold">{job.job_type}</span>
+                                                <span className="text-emerald-600 font-semibold">{jobTypeAr(job.job_type)}</span>
                                             </>
                                         )}
                                         {job.salary_range && job.salary_range !== 'يحدد بعد المقابلة' && (
@@ -89,7 +96,7 @@ export default function JobDetailsPage() {
 
                         <div className="prose prose-lg max-w-none text-slate-600 mb-12 bg-slate-50/50 p-8 rounded-[2rem] border border-slate-100">
                             <h3 className="text-slate-900 font-black mb-4">تفاصيل الوظيفة والشروط:</h3>
-                            <p className="whitespace-pre-wrap leading-relaxed">{job.description}</p>
+                            <p className="whitespace-pre-wrap leading-relaxed">{cleanDescription(job.description)}</p>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -140,6 +147,9 @@ export default function JobDetailsPage() {
                             )}
 
                             {/* رابط التقديم الخارجي */}
+                            {jobSource(job.application_link || job.source_url) && (
+                                <p className="md:col-span-2 text-center text-sm text-gray-500">المصدر: <a href={jobSource(job.application_link || job.source_url)!.url} target="_blank" rel="noopener noreferrer" className="font-bold text-[#115d9a] hover:underline">Jobiba</a></p>
+                            )}
                             {(job.application_link || job.source_url) && (
                                 <div className="md:col-span-2">
                                     <a href={job.application_link || job.source_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-4 px-8 rounded-2xl font-black hover:from-emerald-500 hover:to-teal-500 transition-all shadow-xl hover:shadow-emerald-500/25 w-full text-lg">
@@ -153,4 +163,4 @@ export default function JobDetailsPage() {
             </div>
         </div>
     );
-}
+}

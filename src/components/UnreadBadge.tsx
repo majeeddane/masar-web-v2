@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 
 export default function UnreadBadge({ refreshKey }: { refreshKey?: number }) {

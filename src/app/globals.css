@@ -42,3 +42,6 @@ html, body {
   display: flex;
   flex-direction: column;
 }
+
+/* prevent horizontal scroll from decorative rotated/blurred elements */
+html, body { overflow-x: clip; max-width: 100%; }

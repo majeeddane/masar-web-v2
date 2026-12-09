@@ -6,11 +6,11 @@ import Link from 'next/link';
 import { Plus, Search, Building2, MapPin } from 'lucide-react';
 
 const CATEGORIES = [
-    { name: 'سياحة ومطاعم', emoji: '🍽️' }, { name: 'مهندس', emoji: '👷‍♂️' },
+    { name: 'سياحة ومطاعم', emoji: '🍽️' }, { name: 'مهندس', emoji: '👷' },
     { name: 'مبيعات وتسويق', emoji: '📈' }, { name: 'حرفيين', emoji: '🔨' },
     { name: 'مقاولات', emoji: '🏗️' }, { name: 'طب وتمريض', emoji: '🩺' },
-    { name: 'عمال دليفري', emoji: '🛵' }, { name: 'حراسة وأمن', emoji: '👮‍♂️' },
-    { name: 'تزين وتجميل', emoji: '💇‍♀️' }, { name: 'تعليم وتدريس', emoji: '🎓' },
+    { name: 'عمال دليفري', emoji: '🛵' }, { name: 'حراسة وأمن', emoji: '👮' },
+    { name: 'تزين وتجميل', emoji: '💇' }, { name: 'تعليم وتدريس', emoji: '🎓' },
     { name: 'كمبيوتر وشبكات', emoji: '💻' }, { name: 'شراكة', emoji: '🤝' },
     { name: 'موارد بشرية', emoji: '📋' }, { name: 'حدائق ومناظر طبيعية', emoji: '🌳' },
     { name: 'سكرتارية', emoji: '📠' }, { name: 'لياقة بدنية', emoji: '💪' },
@@ -22,7 +22,7 @@ const CATEGORIES = [
     { name: 'موظفين', emoji: '👔' }, { name: 'مدخل بيانات', emoji: '⌨️' },
     { name: 'تصميم', emoji: '🖌️' }, { name: 'عمال تنظيف', emoji: '🧹' },
     { name: 'خياطين', emoji: '🧵' }, { name: 'عمالة منزلية', emoji: '🏠' },
-    { name: 'تقنيين تكييف وتبريد', emoji: '❄️' }, { name: 'برمجة', emoji: '👨‍💻' },
+    { name: 'تقنيين تكييف وتبريد', emoji: '❄️' }, { name: 'برمجة', emoji: '💻' },
     { name: 'محاماة وقانون', emoji: '⚖️' }, { name: 'مونتاج وإخراج', emoji: '🎬' },
     { name: 'تصميم مواقع', emoji: '🌐' }, { name: 'علاقات عامة', emoji: '📣' },
     { name: 'مترجمين', emoji: '🗣️' }, { name: 'محررين', emoji: '✍️' },
@@ -48,7 +48,7 @@ export default function JobsCategoriesPage() {
                     const count = data.filter(job => {
                         const jCat = (job.category || '').trim().toLowerCase();
                         const jTitle = (job.title || '').trim().toLowerCase();
-                        return jCat.includes(target) || target.includes(jCat) || jTitle.includes(target);
+                        return (jCat !== '' && (jCat.includes(target) || target.includes(jCat))) || jTitle.includes(target);
                     }).length;
                     newCounts[cat.name] = count;
                 });
@@ -64,18 +64,18 @@ export default function JobsCategoriesPage() {
 
     return (
         <div className="min-h-screen bg-slate-50 font-sans pb-20" dir="rtl">
-            <div className="relative bg-gradient-to-br from-[#022c22] via-[#04452e] to-[#022c22] text-white pt-10 pb-36 overflow-hidden rounded-b-[4rem] border-b-8 border-emerald-500">
+            <div className="relative bg-gradient-to-br from-[#0b3f6b] via-[#115d9a] to-[#0b3f6b] text-white pt-10 pb-36 overflow-hidden rounded-b-[4rem] border-b-8 border-teal-400">
                 <div className="relative z-10 max-w-7xl mx-auto px-6 text-center">
                     <h1 className="text-5xl md:text-7xl font-black mb-4">
-                        فرصك الوظيفية <span className="text-emerald-400">تبدأ هنا</span>
+                        فرصك الوظيفية <span className="text-teal-300">تبدأ هنا</span>
                     </h1>
-                    <p className="text-emerald-200 text-lg mb-8">ابحث عن وظيفتك في أي مدينة سعودية أو تخصص تريده</p>
+                    <p className="text-blue-100 text-lg mb-8">ابحث عن وظيفتك في أي مدينة سعودية أو تخصص تريده</p>
 
                     {/* Tabs */}
                     <div className="flex justify-center gap-3 mb-6">
                         <button
                             onClick={() => setActiveTab('category')}
-                            className={`px-6 py-2.5 rounded-2xl font-black text-sm transition-all ${activeTab === 'category' ? 'bg-emerald-500 text-white shadow-lg' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}
+                            className={`px-6 py-2.5 rounded-2xl font-black text-sm transition-all ${activeTab === 'category' ? 'bg-[#115d9a] text-white shadow-lg' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}
                         >
                             🗂️ حسب التخصص
                         </button>
@@ -93,7 +93,7 @@ export default function JobsCategoriesPage() {
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full py-4 px-6 rounded-2xl bg-white text-slate-800 focus:outline-none font-bold shadow-inner"
                         />
-                        <Link href="/post/job" className="w-full sm:w-auto py-4 px-8 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl font-black shadow-lg transition-all whitespace-nowrap">
+                        <Link href="/post/job" className="w-full sm:w-auto py-4 px-8 bg-[#115d9a] hover:bg-[#115d9a] text-white rounded-2xl font-black shadow-lg transition-all whitespace-nowrap">
                             + أضف وظيفة
                         </Link>
                     </div>
@@ -108,15 +108,15 @@ export default function JobsCategoriesPage() {
                             <Link
                                 key={cat.name}
                                 href={`/jobs/${encodeURIComponent(cat.name)}`}
-                                className="group relative bg-white rounded-2xl p-6 border border-slate-200 hover:border-emerald-500 shadow-sm hover:shadow-xl transition-all flex flex-col items-center text-center"
+                                className="group relative bg-white rounded-2xl p-6 border border-slate-200 hover:border-[#115d9a] shadow-sm hover:shadow-xl transition-all flex flex-col items-center text-center"
                             >
-                                <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center text-3xl mb-4 group-hover:bg-emerald-50 transition-colors">
+                                <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center text-3xl mb-4 group-hover:bg-blue-50 transition-colors">
                                     {cat.emoji}
                                 </div>
-                                <h3 className="font-bold text-slate-800 text-lg group-hover:text-emerald-700 transition-colors">{cat.name}</h3>
+                                <h3 className="font-bold text-slate-800 text-lg group-hover:text-[#115d9a] transition-colors">{cat.name}</h3>
                                 <div className="mt-3 w-full">
                                     {count > 0 ? (
-                                        <span className="inline-block w-full py-1.5 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-bold animate-in zoom-in">
+                                        <span className="inline-block w-full py-1.5 bg-blue-100 text-[#115d9a] rounded-lg text-xs font-bold animate-in zoom-in">
                                             {count} وظيفة شاغرة
                                         </span>
                                     ) : (

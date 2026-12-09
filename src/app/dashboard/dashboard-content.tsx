@@ -1,4 +1,5 @@
 'use client';
+import { formatDate as fmtDate } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Briefcase, CheckCircle, Archive, RefreshCw, Loader2, Palette, Building2, MapPin, ExternalLink, Calendar, PenTool, Home, Search } from 'lucide-react';
@@ -7,11 +8,7 @@ import { supabase } from '@/lib/supabaseClient'; // Client-side Supabase
 // Helper to get formatted date
 const formatDate = (dateString: string) => {
     if (!dateString) return '';
-    return new Date(dateString).toLocaleDateString('ar-SA', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-    });
+    return fmtDate(dateString);
 };
 
 // Helper to choose icon based on content

@@ -77,12 +77,12 @@ export default function ExperienceSection({ userId }: { userId: string }) {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <h2 className="text-xl font-black text-gray-900 flex items-center gap-2">
-                    <Briefcase className="w-5 h-5 text-[#0084db]" />
+                    <Briefcase className="w-5 h-5 text-[#115d9a]" />
                     الخبرات المهنية
                 </h2>
                 <button
                     onClick={() => setIsAdding(!isAdding)}
-                    className="text-sm bg-blue-50 text-[#0084db] px-3 py-1.5 rounded-lg font-bold hover:bg-blue-100 transition-colors flex items-center gap-1"
+                    className="text-sm bg-blue-50 text-[#115d9a] px-3 py-1.5 rounded-lg font-bold hover:bg-blue-100 transition-colors flex items-center gap-1"
                 >
                     <Plus className="w-4 h-4" /> إضافة خبرة
                 </button>
@@ -92,8 +92,8 @@ export default function ExperienceSection({ userId }: { userId: string }) {
             {isAdding && (
                 <div ref={(el) => { if (el) window.expFormRef = el; }} className="bg-gray-50 p-6 rounded-2xl border border-gray-200 animate-in slide-in-from-top-4 duration-300">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                        <input name="title" required placeholder="المسمى الوظيفي" className="px-4 py-2 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none" />
-                        <input name="company" required placeholder="اسم الشركة" className="px-4 py-2 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none" />
+                        <input name="title" required placeholder="المسمى الوظيفي" className="px-4 py-2 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none" />
+                        <input name="company" required placeholder="اسم الشركة" className="px-4 py-2 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none" />
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-gray-200">
@@ -107,11 +107,11 @@ export default function ExperienceSection({ userId }: { userId: string }) {
                     </div>
                     <div className="mb-4">
                         <label className="flex items-center gap-2 text-sm font-bold text-gray-600 cursor-pointer">
-                            <input type="checkbox" name="isCurrent" className="w-4 h-4 accent-[#0084db]" />
+                            <input type="checkbox" name="isCurrent" className="w-4 h-4 accent-[#115d9a]" />
                             أعمل هنا حالياً
                         </label>
                     </div>
-                    <textarea name="description" rows={3} placeholder="وصف موجز للمهام والإنجازات..." className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none mb-4 resize-none" />
+                    <textarea name="description" rows={3} placeholder="وصف موجز للمهام والإنجازات..." className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none mb-4 resize-none" />
 
                     <div className="flex gap-2">
                         <button
@@ -131,7 +131,7 @@ export default function ExperienceSection({ userId }: { userId: string }) {
                                 await handleAdd(formData);
                             }}
                             disabled={isSaving}
-                            className="bg-[#0084db] text-white px-6 py-2 rounded-xl font-bold text-sm flex items-center gap-2"
+                            className="bg-[#115d9a] text-white px-6 py-2 rounded-xl font-bold text-sm flex items-center gap-2"
                         >
                             {isSaving && <Loader2 className="w-4 h-4 animate-spin" />} حفظ
                         </button>
@@ -150,7 +150,7 @@ export default function ExperienceSection({ userId }: { userId: string }) {
                     experiences.map((exp) => (
                         <div key={exp.id} className="relative pr-6 group">
                             {/* النقطة الزمنية */}
-                            <div className="absolute -right-[9px] top-1 w-4 h-4 bg-white border-4 border-[#0084db] rounded-full"></div>
+                            <div className="absolute -right-[9px] top-1 w-4 h-4 bg-white border-4 border-[#115d9a] rounded-full"></div>
 
                             <div className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
                                 <div className="flex justify-between items-start">
@@ -166,7 +166,7 @@ export default function ExperienceSection({ userId }: { userId: string }) {
                                     </button>
                                 </div>
 
-                                <div className="flex items-center gap-2 text-xs font-bold text-[#0084db] mt-3 bg-blue-50 w-fit px-3 py-1 rounded-full">
+                                <div className="flex items-center gap-2 text-xs font-bold text-[#115d9a] mt-3 bg-blue-50 w-fit px-3 py-1 rounded-full">
                                     <Calendar className="w-3 h-3" />
                                     {exp.start_date} - {exp.is_current ? 'الآن' : exp.end_date}
                                 </div>

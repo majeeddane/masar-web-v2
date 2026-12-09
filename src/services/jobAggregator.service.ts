@@ -1,15 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
+import { SAUDI_CITIES } from '@/lib/constants';
 import { processRealJobWithAI, RawJobInput, ProcessedRealJob } from '@/lib/ai';
-import { saudiJobService } from './saudiJobFetcher.service';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://xyz.supabase.co';
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
 
 const getAdminSupabase = () => createClient(supabaseUrl, serviceRoleKey);
 
+export const JOBIBA_JOB_PREFIX = 'https://jobiba.com/job/';
+export function normalizeJobUrl(u: string): string {
+    try { const x = new URL(u); x.hash = ''; x.search = ''; return (x.origin + x.pathname).replace(/\/+$/, ''); } catch { return ''; }
+}
+
 export interface SyncOptions {
     limitPerSource?: number;
-    source?: 'all' | 'saudi' | 'jobicy' | 'arbeitnow' | 'remotive';
+    source?: 'all';
 }
 
 export interface SyncReport {
@@ -21,95 +26,124 @@ export interface SyncReport {
     failed: number;
     insertedJobs: Array<{ title: string; company: string; category: string; url: string }>;
     errors: string[];
+    reconcile?: { closed: number; reopened: number; skipped?: string };
 }
 
 
 export class JobAggregatorService {
-    // 1. جلب الوظائف من Jobicy API
-    async fetchFromJobicy(limit: number = 20): Promise<RawJobInput[]> {
+    // Source: Jobiba public job feed, Saudi Arabia (https://jobiba.com/job-feeds).
+    // Free, no key. The page offers the feeds to job sites and aggregators and asks consumers to
+    // follow the next links and remove jobs that no longer appear. Jobs link back to Jobiba pages.
+    async fetchFromJobibaSaudi(): Promise<{ jobs: RawJobInput[]; seen: Set<string>; complete: boolean; pages: number; reason?: string }> {
+        const CITY_AR: Record<string, string> = {
+            riyadh: 'الرياض', jeddah: 'جدة', makkah: 'مكة المكرمة', mecca: 'مكة المكرمة', medina: 'المدينة المنورة',
+            madinah: 'المدينة المنورة', dammam: 'الدمام', khobar: 'الخبر', 'al khobar': 'الخبر', dhahran: 'الظهران',
+            hofuf: 'الأحساء', 'al hofuf': 'الأحساء', ahsa: 'الأحساء', taif: 'الطائف', buraidah: 'بريدة', tabuk: 'تبوك',
+            abha: 'أبها', 'khamis mushait': 'خميس مشيط', jazan: 'جازان', jizan: 'جازان', najran: 'نجران', hail: 'حائل',
+            jubail: 'الجبيل', yanbu: 'ينبع', kharj: 'الخرج', 'al kharj': 'الخرج', neom: 'تبوك',
+        };
+        const MAX_PAGES = 100; // a country feed is a handful of pages; hitting this cap means the read is NOT complete
+        const TIME_BUDGET_MS = 45_000;
+        const started = Date.now();
+        const out: RawJobInput[] = [];
+        const seen = new Set<string>();
+        let next: string | null = 'https://jobiba.com/feeds/sa/feed.json';
+        let pages = 0;
+        const headers = { 'User-Agent': 'MasarPlatform/2.0 (+https://masar-web-v2.vercel.app)' };
+        const readPage = async (url: string): Promise<any> => {
+            let lastErr: any;
+            for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                    const res: Response = await fetch(url, { headers, signal: AbortSignal.timeout(15_000), cache: 'no-store' });
+                    if (!res.ok) throw new Error(`HTTP ${res.status} from Jobiba`);
+                    const data: any = await res.json();
+                    if (!data || !Array.isArray(data.jobs)) throw new Error('Unexpected feed shape');
+                    return data;
+                } catch (e) { lastErr = e; }
+            }
+            throw lastErr;
+        };
         try {
-            console.log(`📡 [Jobicy] بدء جلب ${limit} وظيفة...`);
-            const response = await fetch(`https://jobicy.com/api/v2/remote-jobs?count=${limit}`, {
-                headers: { 'User-Agent': 'MasarPlatform/2.0' }
-            });
-
-            if (!response.ok) throw new Error(`HTTP ${response.status} from Jobicy`);
-            const data = await response.json();
-            const jobs = data.jobs || [];
-
-            return jobs.map((j: any) => ({
-                title: j.jobTitle || 'وظيفة بدون عنوان',
-                company: j.companyName || 'شركة توظيف',
-                description: j.jobDescription || j.jobExcerpt || '',
-                url: j.url || '',
-                location: j.jobGeo || 'عن بعد',
-                salary: j.annualSalaryMin && j.annualSalaryMax ? `$${j.annualSalaryMin} - $${j.annualSalaryMax}` : (j.salary || ''),
-                category: Array.isArray(j.jobIndustry) ? j.jobIndustry.join(', ') : (j.jobIndustry || 'تقنية'),
-                job_type: Array.isArray(j.jobType) ? j.jobType[0] : (j.jobType || 'Full-time'),
-                source_name: 'Jobicy'
-            }));
+            while (next) {
+                if (pages >= MAX_PAGES) return { jobs: out, seen, complete: false, pages, reason: 'page cap reached' };
+                if (Date.now() - started > TIME_BUDGET_MS) return { jobs: out, seen, complete: false, pages, reason: 'time budget exceeded' };
+                const data = await readPage(next);
+                pages++;
+                for (const j of data.jobs) {
+                    const key = normalizeJobUrl(j.url || '');
+                    if (key) seen.add(key); // every open job in the feed counts as "seen", even ones we do not import
+                    const loc: string = j.location || '';
+                    if (!/saudi|ksa|السعود/i.test(loc)) continue; // Saudi only
+                    const lc = loc.toLowerCase();
+                    const ck = Object.keys(CITY_AR).find(k => lc.includes(k));
+                    const city = ck ? CITY_AR[ck] : '';
+                    out.push({
+                        title: j.title || 'وظيفة',
+                        company: j.company || 'شركة',
+                        description: j.description || '',
+                        url: j.url || j.apply_url || '',
+                        location: city ? `${city}، السعودية` : 'السعودية',
+                        salary: j.salary_min && j.salary_max ? `${j.salary_min} - ${j.salary_max} ${j.salary_currency || 'SAR'}` : '',
+                        category: j.category || '',
+                        job_type: j.employment_type || 'Full-time',
+                        source_name: 'Jobiba',
+                    });
+                }
+                next = data.next_url || null;
+            }
         } catch (error: any) {
-            console.error('❌ [Jobicy] خطأ أثناء الجلب:', error.message || error);
-            return [];
+            console.error('[Jobiba] fetch error:', error?.message || error);
+            return { jobs: out, seen, complete: false, pages, reason: String(error?.message || error) };
         }
+        // complete only if the chain ended by itself (no next link) after at least one page with jobs
+        return { jobs: out, seen, complete: pages > 0 && seen.size > 0, pages, reason: seen.size === 0 ? 'empty feed' : undefined };
     }
 
-    // 2. جلب الوظائف من Arbeitnow API
-    async fetchFromArbeitnow(limit: number = 20): Promise<RawJobInput[]> {
+    // The sync owner: imported jobs belong to this profile. Employer-posted jobs never do.
+    private async getSyncUserId(): Promise<string> {
+        const supabase = getAdminSupabase();
+        let id = 'cf649393-bdd3-49e0-b1ca-e83452ce92fa';
         try {
-            console.log(`📡 [Arbeitnow] بدء جلب الوظائف...`);
-            const response = await fetch('https://arbeitnow.com/api/job-board-api', {
-                headers: { 'User-Agent': 'MasarPlatform/2.0' }
-            });
-
-            if (!response.ok) throw new Error(`HTTP ${response.status} from Arbeitnow`);
-            const data = await response.json();
-            const jobs = (data.data || []).slice(0, limit);
-
-            return jobs.map((j: any) => ({
-                title: j.title || 'وظيفة بدون عنوان',
-                company: j.company_name || 'شركة توظيف',
-                description: j.description || '',
-                url: j.url || '',
-                location: j.location || (j.remote ? 'عن بعد' : 'دولي'),
-                salary: '',
-                category: Array.isArray(j.tags) ? j.tags.join(', ') : (j.job_types?.[0] || 'وظائف عامة'),
-                job_type: j.job_types?.[0] || (j.remote ? 'عن بعد' : 'Full-time'),
-                source_name: 'Arbeitnow'
-            }));
-        } catch (error: any) {
-            console.error('❌ [Arbeitnow] خطأ أثناء الجلب:', error.message || error);
-            return [];
-        }
+            const { data: adminUser } = await supabase.from('profiles').select('id').eq('is_admin', true).limit(1).maybeSingle();
+            if (adminUser?.id) id = adminUser.id;
+            else {
+                const { data: anyUser } = await supabase.from('profiles').select('id').limit(1).maybeSingle();
+                if (anyUser?.id) id = anyUser.id;
+            }
+        } catch { /* keep default */ }
+        return id;
     }
 
-    // 3. جلب الوظائف من Remotive API
-    async fetchFromRemotive(limit: number = 20): Promise<RawJobInput[]> {
-        try {
-            console.log(`📡 [Remotive] بدء جلب ${limit} وظيفة...`);
-            const response = await fetch(`https://remotive.com/api/remote-jobs?limit=${limit}`, {
-                headers: { 'User-Agent': 'MasarPlatform/2.0' }
-            });
-
-            if (!response.ok) throw new Error(`HTTP ${response.status} from Remotive`);
-            const data = await response.json();
-            const jobs = (data.jobs || []).slice(0, limit);
-
-            return jobs.map((j: any) => ({
-                title: j.title || 'وظيفة بدون عنوان',
-                company: j.company_name || 'شركة توظيف',
-                description: j.description || '',
-                url: j.url || '',
-                location: j.candidate_required_location || 'عن بعد',
-                salary: j.salary || '',
-                category: j.category || 'برمجة وتقنية',
-                job_type: j.job_type || 'Full-time',
-                source_name: 'Remotive'
-            }));
-        } catch (error: any) {
-            console.error('❌ [Remotive] خطأ أثناء الجلب:', error.message || error);
-            return [];
+    // Closes imported Jobiba jobs that no longer appear in a COMPLETE read. Never runs on a partial read.
+    // Touches only rows that are (a) owned by the sync user and (b) have a jobiba.com/job/ link.
+    async reconcileJobiba(feed: { seen: Set<string>; complete: boolean; reason?: string }, syncUserId: string): Promise<{ closed: number; reopened: number; skipped?: string }> {
+        if (!feed.complete) return { closed: 0, reopened: 0, skipped: `read incomplete (${feed.reason || 'unknown'}), nothing closed` };
+        const supabase = getAdminSupabase();
+        const { data: rows, error } = await supabase
+            .from('jobs')
+            .select('id, application_link, is_active')
+            .eq('user_id', syncUserId)
+            .like('application_link', JOBIBA_JOB_PREFIX + '%')
+            .limit(20000);
+        if (error || !rows) return { closed: 0, reopened: 0, skipped: `could not list imported jobs: ${error?.message}` };
+        const active = rows.filter((r: any) => r.is_active);
+        const toClose = active.filter((r: any) => !feed.seen.has(normalizeJobUrl(r.application_link)));
+        const toReopen = rows.filter((r: any) => !r.is_active && feed.seen.has(normalizeJobUrl(r.application_link)));
+        // safety net: a sudden mass disappearance is treated as a bad read, not as real closures
+        if (active.length >= 20 && toClose.length > active.length * 0.5) {
+            return { closed: 0, reopened: 0, skipped: `would close ${toClose.length}/${active.length} jobs at once, treated as a bad read` };
         }
+        const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+        let closed = 0, reopened = 0;
+        for (const ids of chunk(toClose.map((r: any) => r.id), 100)) {
+            const { error: e } = await supabase.from('jobs').update({ is_active: false }).in('id', ids).eq('user_id', syncUserId);
+            if (!e) closed += ids.length;
+        }
+        for (const ids of chunk(toReopen.map((r: any) => r.id), 100)) {
+            const { error: e } = await supabase.from('jobs').update({ is_active: true }).in('id', ids).eq('user_id', syncUserId);
+            if (!e) reopened += ids.length;
+        }
+        return { closed, reopened };
     }
 
     // 4. فحص الروابط الموجودة مسبقاً في قاعدة البيانات لمنع التكرار
@@ -170,26 +204,14 @@ export class JobAggregatorService {
 
         const rawJobsList: RawJobInput[] = [];
 
-        // نشر وتثبيت وظائف المملكة العربية السعودية المنظمة في كافة المدن والأقسام
-        if (source === 'all' || source === 'saudi') {
-            console.log('🇸🇦 بدء مزامنة وظائف المملكة العربية السعودية...');
-            const saudiRes = await saudiJobService.seedSaudiJobs();
-            report.successfullyInserted += saudiRes.inserted;
-        }
-
-        // جمع الوظائف من المصادر الدولية الأخرى
-        if (source === 'all' || source === 'jobicy') {
-            const jobicyJobs = await this.fetchFromJobicy(limitPerSource);
-            rawJobsList.push(...jobicyJobs);
-        }
-        if (source === 'all' || source === 'arbeitnow') {
-            const arbeitnowJobs = await this.fetchFromArbeitnow(limitPerSource);
-            rawJobsList.push(...arbeitnowJobs);
-        }
-        if (source === 'all' || source === 'remotive') {
-            const remotiveJobs = await this.fetchFromRemotive(limitPerSource);
-            rawJobsList.push(...remotiveJobs);
-        }
+        // Foreign sources (Jobicy, Arbeitnow, Remotive) were removed: the site is Saudi-only.
+        // Add approved Saudi sources here (licensed feed / official API / employer-submitted feed),
+        // each returning RawJobInput[] with a source link. See SAUDI-SOURCES.md.
+        const syncUserId = await this.getSyncUserId();
+        const feed = await this.fetchFromJobibaSaudi();
+        rawJobsList.push(...feed.jobs);
+        report.reconcile = await this.reconcileJobiba(feed, syncUserId);
+        console.log('[Jobiba] pages:', feed.pages, 'complete:', feed.complete, 'reconcile:', JSON.stringify(report.reconcile));
 
         report.totalFetched = rawJobsList.length;
 
@@ -197,25 +219,15 @@ export class JobAggregatorService {
         // فلترة التكرار
         const { uniqueJobs, duplicateCount } = await this.filterDuplicates(rawJobsList);
         report.alreadyExisted = duplicateCount;
+        // limit new jobs processed per run (AI rewrite time); the rest are picked up on the next daily run
+        uniqueJobs.splice(limitPerSource);
         report.newJobsProcessed = uniqueJobs.length;
 
         console.log(`📊 إجمالي الوظائف المسحوبة: ${report.totalFetched} | الوظائف المكررة: ${duplicateCount} | وظائف جديدة للمعالجة: ${uniqueJobs.length}`);
 
         const supabase = getAdminSupabase();
 
-        // جلب معرف حساب المشرف لربط الوظائف به لضمان عدم انتهاك قيد user_id NOT NULL
-        let defaultUserId: string = 'cf649393-bdd3-49e0-b1ca-e83452ce92fa';
-        try {
-            const { data: adminUser } = await supabase.from('profiles').select('id').eq('is_admin', true).limit(1).maybeSingle();
-            if (adminUser?.id) {
-                defaultUserId = adminUser.id;
-            } else {
-                const { data: anyUser } = await supabase.from('profiles').select('id').limit(1).maybeSingle();
-                if (anyUser?.id) defaultUserId = anyUser.id;
-            }
-        } catch (e) {
-            console.warn('⚠️ تعذر جلب معرف المشرف، سيتم استخدام المعرف الافتراضي');
-        }
+        const defaultUserId: string = syncUserId;
 
         // معالجة الوظائف بالذكاء الاصطناعي وحفظها في قاعدة البيانات
         for (const rawJob of uniqueJobs) {
@@ -228,7 +240,7 @@ export class JobAggregatorService {
                     title: processed.title,
                     company_name: processed.company_name || processed.company,
                     category: processed.category,
-                    city: processed.city || 'العمل عن بعد',
+                    city: SAUDI_CITIES.find(c => c !== 'الكل' && `${processed.city || ''} ${processed.location || ''}`.includes(c)) || processed.city || 'السعودية',
                     location: processed.location || 'عن بعد',
                     type: processed.job_type || 'Full-time',
                     job_type: processed.job_type || 'Full-time',
@@ -290,7 +302,7 @@ export class JobAggregatorService {
             .filter((j: any) => {
                 const titleLower = (j.title || '').toLowerCase();
                 const descLower = (j.description || '').toLowerCase();
-                const isMock = !j.application_link ||
+                const isMock =
                     titleLower.includes('mock') ||
                     titleLower.includes('test') ||
                     titleLower.includes('تجريب') ||
@@ -323,11 +335,13 @@ export class JobAggregatorService {
     // 7. حذف كافة الوظائف إذا رغب المدير في تنظيف كامل
     async purgeAllJobs(): Promise<{ deletedCount: number; message: string }> {
         const supabase = getAdminSupabase();
-        const { data, error } = await supabase.from('jobs').delete().neq('id', '00000000-0000-0000-0000-000000000000').select('id');
+        // only sync-imported jobs: employer-posted jobs are never deleted by this tool
+        const syncUserId = await this.getSyncUserId();
+        const { data, error } = await supabase.from('jobs').delete().eq('user_id', syncUserId).like('application_link', JOBIBA_JOB_PREFIX + '%').select('id');
         if (error) throw new Error(error.message);
         return {
             deletedCount: data?.length || 0,
-            message: `تم تنظيف جدول الوظائف بالكامل (${data?.length || 0} وظيفة)`
+            message: `تم حذف الوظائف المستوردة من المصدر (${data?.length || 0} وظيفة)`
         };
     }
 }

@@ -1,4 +1,5 @@
 'use client';
+import { postCategoryAr, formatDate } from '@/lib/format';
 import { useState, useEffect } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import Link from 'next/link';
@@ -105,12 +106,12 @@ export default function BlogPage() {
                                         </div>
                                     )}
                                     <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-lg text-xs font-bold text-[#115d9a] shadow-sm">
-                                        {post.category}
+                                        {postCategoryAr(post.category)}
                                     </div>
                                 </div>
                                 <div className="p-6 flex-1 flex flex-col">
                                     <div className="flex items-center gap-3 text-xs text-gray-500 mb-3">
-                                        <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {new Date(post.published_at).toLocaleDateString('ar-SA')}</span>
+                                        <span className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {formatDate(post.published_at)}</span>
                                         <span>•</span>
                                         <span className="flex items-center gap-1"><User className="h-3 w-3" /> {post.author?.full_name || 'مسار'}</span>
                                     </div>

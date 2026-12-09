@@ -110,17 +110,17 @@ export default function CreateProfilePage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label className="block text-sm font-bold text-gray-700 mb-2">الاسم الكامل</label>
-                            <input name="full_name" required placeholder="الاسم الثلاثي" className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all" />
+                            <input name="full_name" required placeholder="الاسم الثلاثي" className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all" />
                         </div>
                         <div>
                             <label className="block text-sm font-bold text-gray-700 mb-2">المسمى الوظيفي</label>
-                            <input name="title" required placeholder="مثال: مصمم واجهات مستخدم" className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all" />
+                            <input name="title" required placeholder="مثال: مصمم واجهات مستخدم" className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all" />
                         </div>
                     </div>
 
                     <div>
                         <label className="block text-sm font-bold text-gray-700 mb-2">التخصص / المجال</label>
-                        <select name="category_id" required className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all bg-white">
+                        <select name="category_id" required className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all bg-white">
                             <option value="">اختر مجالك...</option>
                             {categories.map(cat => (
                                 <option key={cat.id} value={cat.id}>{cat.name_ar}</option>
@@ -130,12 +130,12 @@ export default function CreateProfilePage() {
 
                     <div>
                         <label className="block text-sm font-bold text-gray-700 mb-2">المهارات (افصل بينها بفاصلة)</label>
-                        <input name="skills" placeholder="Photoshop, Figma, React, ..." className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all" />
+                        <input name="skills" placeholder="Photoshop, Figma, React, ..." className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all" />
                     </div>
 
                     <div>
                         <label className="block text-sm font-bold text-gray-700 mb-2">نبذة عنك</label>
-                        <textarea name="bio" rows={4} className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all" placeholder="تحدث عن خبراتك ومؤهلاتك..."></textarea>
+                        <textarea name="bio" rows={4} className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all" placeholder="تحدث عن خبراتك ومؤهلاتك..."></textarea>
                     </div>
 
                     {/* Contact Info for Profile */}
@@ -146,11 +146,11 @@ export default function CreateProfilePage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
                                 <label className="block text-sm font-bold text-gray-700 mb-2">رقم الهاتف</label>
-                                <input name="phone" type="tel" placeholder="05xxxxxxxx" className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all" />
+                                <input name="phone" type="tel" placeholder="05xxxxxxxx" className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all" />
                             </div>
                             <div>
                                 <label className="block text-sm font-bold text-gray-700 mb-2">البريد الإلكتروني</label>
-                                <input name="email" type="email" placeholder="email@example.com" className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all" />
+                                <input name="email" type="email" placeholder="email@example.com" className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all" />
                             </div>
                         </div>
                     </div>
@@ -161,7 +161,7 @@ export default function CreateProfilePage() {
                         </div>
                     )}
 
-                    <button disabled={isLoading} type="submit" className="w-full bg-[#0084db] text-white font-black py-4 rounded-xl hover:bg-[#006bb3] transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 flex justify-center items-center gap-2">
+                    <button disabled={isLoading} type="submit" className="w-full bg-[#115d9a] text-white font-black py-4 rounded-xl hover:bg-[#0e4d82] transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 flex justify-center items-center gap-2">
                         {isLoading ? <Loader2 className="animate-spin" /> : 'حفظ البيانات'}
                     </button>
                 </form>

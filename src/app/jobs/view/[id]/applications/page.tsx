@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/format';
 import { createClient } from '@/lib/supabaseServer';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -42,11 +43,11 @@ export default async function JobApplicationsPage(props: { params: Promise<{ id:
 
                 {/* هيدر الصفحة */}
                 <div className="mb-8">
-                    <Link href="/jobs/dashboard" className="text-gray-500 hover:text-[#0084db] font-bold text-sm inline-flex items-center gap-1 mb-4">
+                    <Link href="/jobs/dashboard" className="text-gray-500 hover:text-[#115d9a] font-bold text-sm inline-flex items-center gap-1 mb-4">
                         <ChevronRight className="w-4 h-4" /> العودة للوحة التحكم
                     </Link>
                     <h1 className="text-3xl font-black text-gray-900">
-                        المتقدمين لوظيفة: <span className="text-[#0084db]">{job.title}</span>
+                        المتقدمين لوظيفة: <span className="text-[#115d9a]">{job.title}</span>
                     </h1>
                 </div>
 
@@ -71,7 +72,7 @@ export default async function JobApplicationsPage(props: { params: Promise<{ id:
                                             <h3 className="text-lg font-black text-gray-900">{profile?.full_name || 'مستخدم غير معروف'}</h3>
                                             <p className="text-gray-500 text-sm font-bold mb-1">{profile?.job_title}</p>
                                             <div className="flex items-center gap-3 text-xs text-gray-400">
-                                                <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {new Date(app.created_at).toLocaleDateString('ar-SA')}</span>
+                                                <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {formatDate(app.created_at)}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -81,7 +82,7 @@ export default async function JobApplicationsPage(props: { params: Promise<{ id:
                                         <Link
                                             href={`/talents/${profile?.id}`} // رابط البروفايل الذي بنيناه سابقاً
                                             target="_blank"
-                                            className="flex-1 md:flex-initial bg-[#0084db] text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-[#006bb3] transition-colors shadow-lg shadow-blue-50 flex items-center justify-center gap-2"
+                                            className="flex-1 md:flex-initial bg-[#115d9a] text-white px-6 py-3 rounded-xl font-bold text-sm hover:bg-[#0e4d82] transition-colors shadow-lg shadow-blue-50 flex items-center justify-center gap-2"
                                         >
                                             <User className="w-4 h-4" /> عرض الملف الشخصي
                                         </Link>
@@ -90,7 +91,7 @@ export default async function JobApplicationsPage(props: { params: Promise<{ id:
                                             <a
                                                 href={profile.cv_url}
                                                 target="_blank"
-                                                className="flex-1 md:flex-initial bg-blue-50 text-[#0084db] px-4 py-3 rounded-xl font-bold text-sm hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
+                                                className="flex-1 md:flex-initial bg-blue-50 text-[#115d9a] px-4 py-3 rounded-xl font-bold text-sm hover:bg-blue-100 transition-colors flex items-center justify-center gap-2"
                                             >
                                                 <FileText className="w-4 h-4" /> CV
                                             </a>

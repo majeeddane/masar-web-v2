@@ -35,7 +35,7 @@ export default function JobActions({ jobId, ownerId, phone, email, currentUser }
         <>
             <button
                 onClick={handleContactClick}
-                className="w-full bg-[#0084db] text-white font-black py-4 rounded-xl hover:bg-[#006bb3] transition-all shadow-lg shadow-blue-100 flex items-center justify-center gap-2 hover:-translate-y-0.5"
+                className="w-full bg-[#115d9a] text-white font-black py-4 rounded-xl hover:bg-[#0e4d82] transition-all shadow-lg shadow-blue-100 flex items-center justify-center gap-2 hover:-translate-y-0.5"
             >
                 <MessageCircle className="w-5 h-5" />
                 تواصل مع صاحب الوظيفة

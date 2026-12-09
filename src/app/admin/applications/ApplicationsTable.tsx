@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 
 import { useState } from 'react';
 import { Search, FileText, Filter, Download, ExternalLink, Calendar, Phone, Mail, User } from 'lucide-react';
@@ -162,7 +163,7 @@ export default function ApplicationsTable({ initialApplications }: { initialAppl
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-2 text-gray-600 text-sm">
                                             <Calendar className="w-4 h-4 text-gray-400" />
-                                            {new Date(app.created_at).toLocaleDateString('ar-SA')}
+                                            {formatDate(app.created_at)}
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">

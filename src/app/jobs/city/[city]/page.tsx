@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
@@ -7,7 +8,7 @@ import Link from 'next/link';
 import { ArrowRight, MapPin, Clock, Loader2, Search, Building2, ChevronLeft, Plus, Briefcase, DollarSign, Phone, Mail, ExternalLink } from 'lucide-react';
 
 const CATEGORY_EMOJI: { [key: string]: string } = {
-    'برمجة': '👨‍💻', 'تصميم مواقع': '🌐', 'كمبيوتر وشبكات': '💻', 'تصميم': '🖌️',
+    'برمجة': '💻', 'تصميم مواقع': '🌐', 'كمبيوتر وشبكات': '💻', 'تصميم': '🖌️',
     'مبيعات وتسويق': '📈', 'إدارة': '💼', 'حسابات': '🔢', 'خدمة الزبائن': '🎧',
     'موارد بشرية': '📋', 'علاقات عامة': '📣', 'مدخل بيانات': '⌨️', 'سكرتارية': '📠',
     'مترجمين': '🗣️', 'محررين': '✍️', 'مهندس': '👷', 'تقني': '🔧',
@@ -77,7 +78,7 @@ export default function JobsCityFeedPage() {
     return (
         <div className="min-h-screen bg-slate-50 font-sans pb-12" dir="rtl">
             {/* Header */}
-            <div className="bg-gradient-to-br from-[#022c22] via-[#04452e] to-[#022c22] text-white pt-10 pb-36 relative overflow-hidden">
+            <div className="bg-gradient-to-br from-[#0b3f6b] via-[#115d9a] to-[#0b3f6b] text-white pt-10 pb-36 relative overflow-hidden">
                 <div className="absolute inset-0 opacity-5"
                     style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, #10b981 0%, transparent 50%), radial-gradient(circle at 80% 20%, #059669 0%, transparent 40%)' }}
                 />
@@ -91,22 +92,22 @@ export default function JobsCityFeedPage() {
                                 <ArrowRight className="w-6 h-6 text-white" />
                             </button>
                             <div>
-                                <div className="flex items-center gap-2 text-emerald-300 text-sm font-bold mb-1">
+                                <div className="flex items-center gap-2 text-sky-200 text-sm font-bold mb-1">
                                     <MapPin className="w-4 h-4" />
                                     <span>وظائف في {cityName}</span>
                                 </div>
                                 <h1 className="text-4xl md:text-5xl font-black text-white leading-tight">
-                                    فرص العمل في <span className="text-emerald-400">{cityName}</span>
+                                    فرص العمل في <span className="text-teal-300">{cityName}</span>
                                 </h1>
-                                <p className="text-emerald-300 text-sm font-bold mt-2 flex items-center gap-2">
-                                    <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
+                                <p className="text-sky-200 text-sm font-bold mt-2 flex items-center gap-2">
+                                    <span className="w-2 h-2 bg-teal-300 rounded-full animate-pulse" />
                                     {filtered.length} فرصة متاحة الآن
                                 </p>
                             </div>
                         </div>
                         <Link
                             href="/post/job"
-                            className="bg-emerald-500 hover:bg-emerald-400 text-white py-4 px-8 rounded-2xl font-black shadow-xl transition-all flex items-center gap-3 active:scale-95 border border-emerald-400/20 self-start md:self-auto"
+                            className="bg-[#115d9a] hover:bg-teal-300 text-white py-4 px-8 rounded-2xl font-black shadow-xl transition-all flex items-center gap-3 active:scale-95 border border-teal-300/20 self-start md:self-auto"
                         >
                             <Plus className="w-5 h-5" />
                             <span>أضف وظيفة</span>
@@ -118,7 +119,7 @@ export default function JobsCityFeedPage() {
             {/* Search + Category Filter */}
             <div className="max-w-7xl mx-auto px-4 -mt-24 relative z-20">
                 <div className="bg-white p-3 rounded-[2.5rem] shadow-2xl mb-8 border border-slate-100 flex flex-col md:flex-row gap-3">
-                    <div className="flex-1 flex items-center bg-slate-50 rounded-2xl px-5 border-2 border-transparent focus-within:border-emerald-200">
+                    <div className="flex-1 flex items-center bg-slate-50 rounded-2xl px-5 border-2 border-transparent focus-within:border-blue-100">
                         <Search className="w-5 h-5 text-slate-400 ml-3" />
                         <input
                             type="text"
@@ -130,8 +131,8 @@ export default function JobsCityFeedPage() {
                         />
                     </div>
                     {categories.length > 0 && (
-                        <div className="md:w-1/3 flex items-center bg-slate-50 rounded-2xl px-5 border-2 border-transparent focus-within:border-emerald-200">
-                            <Briefcase className="w-5 h-5 text-emerald-500 ml-3" />
+                        <div className="md:w-1/3 flex items-center bg-slate-50 rounded-2xl px-5 border-2 border-transparent focus-within:border-blue-100">
+                            <Briefcase className="w-5 h-5 text-[#115d9a] ml-3" />
                             <select
                                 value={selectedCategory}
                                 onChange={e => setSelectedCategory(e.target.value)}
@@ -149,7 +150,7 @@ export default function JobsCityFeedPage() {
                 {/* Results */}
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-32 gap-4">
-                        <Loader2 className="w-12 h-12 animate-spin text-emerald-600" />
+                        <Loader2 className="w-12 h-12 animate-spin text-[#115d9a]" />
                         <p className="text-slate-400 font-bold">جاري تحميل وظائف {cityName}...</p>
                     </div>
                 ) : filtered.length > 0 ? (
@@ -158,11 +159,11 @@ export default function JobsCityFeedPage() {
                             <Link
                                 key={job.id}
                                 href={`/jobs/view/${job.id}`}
-                                className="group bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-emerald-200 transition-all duration-400 flex flex-col"
+                                className="group bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-blue-100 transition-all duration-400 flex flex-col"
                             >
                                 {/* Company & Date */}
                                 <div className="flex items-center gap-3 mb-4">
-                                    <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-2xl flex-shrink-0">
+                                    <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-2xl flex-shrink-0">
                                         {CATEGORY_EMOJI[job.category] || '💼'}
                                     </div>
                                     <div className="flex-1 min-w-0">
@@ -171,18 +172,18 @@ export default function JobsCityFeedPage() {
                                         </span>
                                         <span className="flex items-center gap-1 text-[11px] text-slate-400 font-bold mt-0.5">
                                             <Clock className="w-3 h-3" />
-                                            {new Date(job.created_at).toLocaleDateString('ar-SA')}
+                                            {formatDate(job.created_at)}
                                         </span>
                                     </div>
                                     {job.category && (
-                                        <span className="text-xs font-black bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-xl flex-shrink-0">
+                                        <span className="text-xs font-black bg-blue-50 text-[#115d9a] px-2.5 py-1 rounded-xl flex-shrink-0">
                                             {job.category}
                                         </span>
                                     )}
                                 </div>
 
                                 {/* Title */}
-                                <h3 className="text-lg font-black text-slate-800 mb-3 line-clamp-2 leading-snug group-hover:text-emerald-700 transition-colors">
+                                <h3 className="text-lg font-black text-slate-800 mb-3 line-clamp-2 leading-snug group-hover:text-[#115d9a] transition-colors">
                                     {job.title}
                                 </h3>
 
@@ -199,7 +200,7 @@ export default function JobsCityFeedPage() {
                                         </span>
                                     )}
                                     {job.salary_range && (
-                                        <span className="flex items-center gap-1 text-xs font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg">
+                                        <span className="flex items-center gap-1 text-xs font-bold bg-blue-50 text-[#115d9a] px-2.5 py-1 rounded-lg">
                                             <DollarSign className="w-3 h-3" /> {job.salary_range}
                                         </span>
                                     )}
@@ -210,18 +211,18 @@ export default function JobsCityFeedPage() {
                                     <div className="flex items-center gap-2">
                                         {(job.phone || job.phone_number) && (
                                             <span className="flex items-center gap-1 text-xs text-slate-500 font-bold">
-                                                <Phone className="w-3.5 h-3.5 text-emerald-500" />
+                                                <Phone className="w-3.5 h-3.5 text-[#115d9a]" />
                                                 {job.phone || job.phone_number}
                                             </span>
                                         )}
                                         {(job.email || job.contact_email) && !job.phone && !job.phone_number && (
                                             <span className="flex items-center gap-1 text-xs text-slate-500 font-bold truncate max-w-[150px]">
-                                                <Mail className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                                                <Mail className="w-3.5 h-3.5 text-[#115d9a] flex-shrink-0" />
                                                 <span className="truncate">{job.email || job.contact_email}</span>
                                             </span>
                                         )}
                                     </div>
-                                    <div className="flex items-center gap-1.5 text-emerald-600 font-black text-xs">
+                                    <div className="flex items-center gap-1.5 text-[#115d9a] font-black text-xs">
                                         <span>تفاصيل</span>
                                         <ChevronLeft className="w-4 h-4" />
                                     </div>
@@ -231,12 +232,12 @@ export default function JobsCityFeedPage() {
                     </div>
                 ) : (
                     <div className="text-center py-24 bg-white rounded-3xl shadow-xl border border-slate-100 max-w-2xl mx-auto">
-                        <div className="w-24 h-24 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <MapPin className="w-10 h-10 text-emerald-200" />
+                        <div className="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <MapPin className="w-10 h-10 text-blue-100" />
                         </div>
                         <h3 className="text-2xl font-black text-slate-900 mb-2">لا توجد وظائف في {cityName} حالياً</h3>
                         <p className="text-slate-400 font-bold mb-6">سيتم إضافة وظائف جديدة قريباً لهذه المدينة</p>
-                        <Link href="/jobs/cities" className="bg-emerald-500 hover:bg-emerald-400 text-white font-black px-6 py-3 rounded-2xl transition-all">
+                        <Link href="/jobs/cities" className="bg-[#115d9a] hover:bg-teal-300 text-white font-black px-6 py-3 rounded-2xl transition-all">
                             استعرض مدن أخرى
                         </Link>
                     </div>

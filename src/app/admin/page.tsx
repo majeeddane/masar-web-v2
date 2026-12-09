@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 import { useState, useEffect } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import { useRouter } from 'next/navigation';
@@ -54,7 +55,7 @@ export default function AdminDashboard() {
     const [isSyncing, setIsSyncing] = useState(false);
     const [isPurging, setIsPurging] = useState(false);
     const [syncLimit, setSyncLimit] = useState(10);
-    const [syncSource, setSyncSource] = useState<'all' | 'jobicy' | 'arbeitnow' | 'remotive'>('all');
+    const [syncSource, setSyncSource] = useState<'all'>('all');
     const [syncReport, setSyncReport] = useState<any>(null);
 
     useEffect(() => {
@@ -614,7 +615,7 @@ export default function AdminDashboard() {
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 text-xs text-gray-500 font-numeric">
-                                                {new Date(user.created_at).toLocaleDateString('ar-SA')}
+                                                {formatDate(user.created_at)}
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-2 opacity-50 group-hover:opacity-100 transition-opacity">
@@ -660,7 +661,7 @@ export default function AdminDashboard() {
                                             <h3 className="text-xl font-black text-white">محرك سحب ومعالجة الوظائف الحقيقية (AI Hub)</h3>
                                         </div>
                                         <p className="text-sm text-gray-400 max-w-2xl leading-relaxed">
-                                            يقوم النظام بسحب الوظائف الحقيقية المحدثة من كبرى بوابات التوظيف (Jobicy, Arbeitnow, Remotive)، وتتم ترجمتها وإعادة صياغتها وتنظيم متطلباتها وتصنيفها بالذكاء الاصطناعي (Gemini Flash) يومياً بشكل تلقائي.
+                                            يقوم النظام بسحب الوظائف الحقيقية المحدثة من كبرى بوابات التوظيف السعودية المعتمدة، وتتم ترجمتها وإعادة صياغتها وتنظيم متطلباتها وتصنيفها بالذكاء الاصطناعي (Gemini Flash) يومياً بشكل تلقائي.
                                         </p>
                                     </div>
 
@@ -674,11 +675,7 @@ export default function AdminDashboard() {
                                                 className="bg-transparent text-white font-bold focus:outline-none cursor-pointer"
                                                 disabled={isSyncing}
                                             >
-                                                <option value="saudi" className="bg-gray-900 text-emerald-400 font-bold">🇸🇦 وظائف المملكة العربية السعودية (الرياض، جدة، الشرقية...)</option>
-                                                <option value="all" className="bg-gray-900 text-white">كافة المصادر (السعودية + الدولية)</option>
-                                                <option value="jobicy" className="bg-gray-900 text-white">Jobicy API</option>
-                                                <option value="arbeitnow" className="bg-gray-900 text-white">Arbeitnow API</option>
-                                                <option value="remotive" className="bg-gray-900 text-white">Remotive API</option>
+                                                <option value="all" className="bg-gray-900 text-white">المصادر السعودية المعتمدة</option>
                                             </select>
                                         </div>
 
@@ -802,7 +799,7 @@ export default function AdminDashboard() {
                                                     {job.company_name || job.company || job.profiles?.full_name || 'شركة معتمدة'}
                                                 </td>
                                                 <td className="px-6 py-4 text-xs text-gray-500 font-numeric">
-                                                    {new Date(job.created_at).toLocaleDateString('ar-SA')}
+                                                    {formatDate(job.created_at)}
                                                 </td>
                                                 <td className="px-6 py-4 flex gap-2">
                                                     <Link href={`/jobs/view/${job.id}`} target="_blank" className="p-2 bg-gray-800 rounded-lg text-blue-400 hover:bg-gray-700">
@@ -858,7 +855,7 @@ export default function AdminDashboard() {
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-xs text-gray-500 font-numeric">
-                                                {new Date(app.created_at).toLocaleDateString()}
+                                                {formatDate(app.created_at)}
                                             </td>
                                         </tr>
                                     ))}
@@ -905,7 +902,7 @@ export default function AdminDashboard() {
                                                 <Users className="h-3 w-3" /> {post.author?.full_name || 'Admin'}
                                             </td>
                                             <td className="px-6 py-4 text-xs text-gray-500 font-numeric">
-                                                {new Date(post.published_at).toLocaleDateString('ar-SA')}
+                                                {formatDate(post.published_at)}
                                             </td>
                                             <td className="px-6 py-4 flex gap-2">
                                                 <button

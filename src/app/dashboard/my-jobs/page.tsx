@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
@@ -330,7 +331,7 @@ export default function MyAdsDashboardPage() {
                                         )}
                                         <div className="flex items-center gap-1.5 truncate text-slate-400">
                                             <Clock className="w-3.5 h-3.5 shrink-0" />
-                                            <span>{new Date(ad.created_at).toLocaleDateString('ar-SA')}</span>
+                                            <span>{formatDate(ad.created_at)}</span>
                                         </div>
                                     </div>
                                 </div>

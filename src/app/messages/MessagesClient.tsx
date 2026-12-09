@@ -10,7 +10,7 @@ import { Home, MessageSquare, User, Briefcase } from 'lucide-react';
 function MessagesContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
-    const rawConversationId = searchParams.get('c');
+    const rawConversationId = (searchParams.get('user_id') || searchParams.get('c'));
 
     // Sanitize ID
     const selectedConversationId = rawConversationId ? rawConversationId.replace(/['"]/g, '') : null;
@@ -27,7 +27,7 @@ function MessagesContent() {
 
     // Handle Selection
     const handleSelectConversation = (id: string) => {
-        router.push(`/messages?c=${id}`);
+        router.push(`/messages?user_id=${id}`);
     };
 
     return (
@@ -43,9 +43,6 @@ function MessagesContent() {
             `}>
                 <div className="flex-1 overflow-y-auto">
                     <ConversationsList
-                        currentUser={user}
-                        selectedId={selectedConversationId || undefined}
-                        onSelectConversation={handleSelectConversation}
                     />
                 </div>
 
@@ -78,12 +75,11 @@ function MessagesContent() {
                 ${selectedConversationId ? 'fixed inset-0 z-50 bg-white md:static md:z-auto' : 'hidden'} 
                 md:block md:w-2/3 lg:w-3/4 h-full
             `}>
-                <ChatInterface
-                    currentUser={user}
-                    conversationId={selectedConversationId || undefined}
-                    targetUserId={undefined}
-                    jobId={undefined}
-                />
+                {user && selectedConversationId ? (
+                    <ChatInterface currentUserId={user.id} contactId={selectedConversationId} />
+                ) : (
+                    <div className="hidden md:flex h-full items-center justify-center text-gray-400 font-bold">اختر محادثة للبدء</div>
+                )}
             </div>
         </div>
     );

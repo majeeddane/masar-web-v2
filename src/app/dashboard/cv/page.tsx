@@ -145,7 +145,7 @@ export default function CVBuilderPage() {
                                                 html2canvas: { scale: 2 },
                                                 jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
                                             };
-                                            await html2pdf().set(opt).from(element).save();
+                                            await (html2pdf() as any).set(opt).from(element as HTMLElement).save();
                                         }
                                         window.location.href = '/dashboard/seeker';
                                     } else {

@@ -37,12 +37,22 @@ const thmanyah = localFont({
   display: "swap",
 });
 
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://masar-web-v2.vercel.app';
+
 export const metadata: Metadata = {
-  title: "Masar - مسار",
-  description: "منصة التوظيف السعودية",
-  icons: {
-    icon: '/logo.png',
+  metadataBase: new URL(SITE),
+  title: { default: 'مسار | منصة التوظيف السعودية', template: '%s | مسار' },
+  description: 'ابحث عن وظائف في المملكة العربية السعودية حسب المدينة والتخصص، أو انشر وظيفتك واوصل لأفضل الكفاءات.',
+  icons: { icon: '/logo.png' },
+  openGraph: {
+    type: 'website',
+    locale: 'ar_SA',
+    siteName: 'مسار',
+    title: 'مسار | منصة التوظيف السعودية',
+    description: 'وظائف في الرياض وجدة والدمام وكل مدن المملكة. ابحث وقدّم بسهولة.',
+    images: [{ url: '/logo.png' }],
   },
+  twitter: { card: 'summary', title: 'مسار | منصة التوظيف السعودية' },
 };
 
 export default function RootLayout({

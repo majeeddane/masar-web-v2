@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
@@ -105,7 +106,7 @@ export default function CategoryFeedPage() {
 
                     {/* قائمة المدن المنسدلة */}
                     <div className="md:w-1/3 flex items-center bg-gray-50 rounded-xl px-3 border border-transparent focus-within:border-purple-200 focus-within:bg-white transition-all relative">
-                        <MapPin className="w-5 h-5 text-purple-500 ml-2" />
+                        <MapPin className="w-5 h-5 text-teal-500 ml-2" />
                         <select
                             value={selectedCity}
                             onChange={(e) => setSelectedCity(e.target.value)}
@@ -149,7 +150,7 @@ export default function CategoryFeedPage() {
                                         <div>
                                             <span className="block text-sm font-bold text-gray-900 group-hover:text-[#115d9a] transition-colors">{post.profiles?.full_name}</span>
                                             <span className="text-[10px] text-gray-400 font-bold flex items-center gap-1">
-                                                <Clock className="w-3 h-3" /> {new Date(post.created_at).toLocaleDateString('ar-SA')}
+                                                <Clock className="w-3 h-3" /> {formatDate(post.created_at)}
                                             </span>
                                         </div>
                                     </div>

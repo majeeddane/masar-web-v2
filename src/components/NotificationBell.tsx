@@ -1,4 +1,5 @@
 'use client';
+import { formatTime } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { Bell } from 'lucide-react';
@@ -98,7 +99,7 @@ export default function NotificationBell() {
                                     <div className="flex justify-between items-start mb-1">
                                         <h4 className="font-bold text-sm text-gray-800">{notif.title}</h4>
                                         <span className="text-[10px] text-gray-400">
-                                            {new Date(notif.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}
+                                            {formatTime(notif.created_at)}
                                         </span>
                                     </div>
                                     <p className="text-xs text-gray-500 mb-2">{notif.message}</p>

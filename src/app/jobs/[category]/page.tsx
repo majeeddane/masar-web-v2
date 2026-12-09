@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
@@ -31,6 +32,7 @@ export default function JobCategoryFeed() {
                 const { data, error } = await supabase
                     .from('jobs')
                     .select('*')
+                    .eq('is_active', true)
                     .order('created_at', { ascending: false });
 
                 if (error) {
@@ -71,9 +73,9 @@ export default function JobCategoryFeed() {
         <div className="min-h-screen bg-gray-50 font-sans pb-12 pt-8" dir="rtl">
 
             {/* Header القسم - زيادة الـ py-16 ليعطي مساحة كافية للنصوص */}
-            <div className="bg-[#1e293b] text-white py-16 relative overflow-hidden shadow-lg border-b-4 border-emerald-500 rounded-[2.5rem] mx-4">
-                <div className="absolute inset-0 bg-gradient-to-r from-[#115d9a] to-[#01261d] opacity-95"></div>
-                <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl"></div>
+            <div className="bg-[#1e293b] text-white py-16 relative overflow-hidden shadow-lg border-b-4 border-[#115d9a] rounded-[2.5rem] mx-4">
+                <div className="absolute inset-0 bg-gradient-to-r from-[#115d9a] to-[#0b3f6b] opacity-95"></div>
+                <div className="absolute top-0 right-0 w-64 h-64 bg-[#115d9a]/10 rounded-full blur-3xl"></div>
 
                 <div className="max-w-7xl mx-auto px-6 relative z-10">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -86,8 +88,8 @@ export default function JobCategoryFeed() {
                             </button>
                             <div>
                                 <h1 className="text-3xl md:text-4xl font-black tracking-tight text-white">وظائف {categoryName}</h1>
-                                <p className="text-emerald-300 text-sm font-bold mt-2 flex items-center gap-2">
-                                    <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                                <p className="text-sky-200 text-sm font-bold mt-2 flex items-center gap-2">
+                                    <span className="w-2 h-2 bg-teal-300 rounded-full animate-pulse"></span>
                                     {filteredJobs.length} فرصة متاحة حالياً
                                 </p>
                             </div>
@@ -95,7 +97,7 @@ export default function JobCategoryFeed() {
 
                         <Link
                             href="/post/job"
-                            className="bg-emerald-500 hover:bg-emerald-400 text-white py-4 px-10 rounded-[1.5rem] font-black shadow-xl transition-all flex items-center justify-center gap-3 active:scale-95 border border-emerald-400/20"
+                            className="bg-[#115d9a] hover:bg-teal-300 text-white py-4 px-10 rounded-[1.5rem] font-black shadow-xl transition-all flex items-center justify-center gap-3 active:scale-95 border border-teal-300/20"
                         >
                             <Plus className="w-6 h-6" />
                             <span>أضف وظيفة شاغرة</span>
@@ -108,7 +110,7 @@ export default function JobCategoryFeed() {
 
                 {/* شريط البحث والفلترة */}
                 <div className="bg-white p-3 rounded-[2.5rem] shadow-2xl mb-10 max-w-5xl mx-auto border border-slate-100 flex flex-col md:flex-row gap-3">
-                    <div className="flex-1 flex items-center bg-slate-50 rounded-2xl px-5 border-2 border-transparent focus-within:border-emerald-200 transition-all">
+                    <div className="flex-1 flex items-center bg-slate-50 rounded-2xl px-5 border-2 border-transparent focus-within:border-blue-100 transition-all">
                         <Search className="w-5 h-5 text-slate-400 ml-3" />
                         <input
                             type="text"
@@ -119,8 +121,8 @@ export default function JobCategoryFeed() {
                             className="w-full py-4 bg-transparent outline-none text-slate-700 font-bold"
                         />
                     </div>
-                    <div className="md:w-1/3 flex items-center bg-slate-50 rounded-2xl px-5 border-2 border-transparent focus-within:border-emerald-200 transition-all relative">
-                        <MapPin className="w-5 h-5 text-emerald-500 ml-3" />
+                    <div className="md:w-1/3 flex items-center bg-slate-50 rounded-2xl px-5 border-2 border-transparent focus-within:border-blue-100 transition-all relative">
+                        <MapPin className="w-5 h-5 text-[#115d9a] ml-3" />
                         <select
                             value={selectedCity}
                             onChange={(e) => setSelectedCity(e.target.value)}
@@ -135,7 +137,7 @@ export default function JobCategoryFeed() {
                 {/* عرض النتائج */}
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-32 gap-4">
-                        <Loader2 className="w-12 h-12 animate-spin text-emerald-600" />
+                        <Loader2 className="w-12 h-12 animate-spin text-[#115d9a]" />
                         <p className="text-slate-400 font-bold">جاري تحميل الوظائف...</p>
                     </div>
                 ) : filteredJobs.length > 0 ? (
@@ -144,7 +146,7 @@ export default function JobCategoryFeed() {
                             <Link
                                 key={job.id}
                                 href={`/jobs/view/${job.id}`}
-                                className="group bg-white rounded-[2.5rem] p-7 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-emerald-200 transition-all duration-500 flex flex-col h-full animate-in fade-in zoom-in-95"
+                                className="group bg-white rounded-[2.5rem] p-7 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-blue-100 transition-all duration-500 flex flex-col h-full animate-in fade-in zoom-in-95"
                             >
                                 <div className="flex items-center gap-4 mb-6">
                                     <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 overflow-hidden flex items-center justify-center text-[#115d9a]">
@@ -155,13 +157,13 @@ export default function JobCategoryFeed() {
                                             {job.company || job.company_name || 'جهة غير محددة'}
                                         </span>
                                         <span className="text-[11px] text-slate-400 font-bold flex items-center gap-1 mt-0.5">
-                                            <Clock className="w-3.5 h-3.5" /> {new Date(job.created_at).toLocaleDateString('ar-SA')}
+                                            <Clock className="w-3.5 h-3.5" /> {formatDate(job.created_at)}
                                         </span>
                                     </div>
                                 </div>
                                 <h3 className="text-xl font-black text-slate-800 mb-4 line-clamp-2 leading-snug">{job.title}</h3>
                                 <div className="pt-5 border-t border-slate-50 flex items-center justify-between mt-auto">
-                                    <span className="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-xl text-xs font-black"><MapPin className="w-3.5 h-3.5" /> {job.city || job.location}</span>
+                                    <span className="flex items-center gap-1.5 bg-blue-50 text-[#115d9a] px-3 py-1.5 rounded-xl text-xs font-black"><MapPin className="w-3.5 h-3.5" /> {job.city || job.location}</span>
                                     <ChevronLeft className="w-5 h-5 text-slate-300" />
                                 </div>
                             </Link>

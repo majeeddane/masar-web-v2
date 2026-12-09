@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/format';
 import Link from 'next/link';
 import { Briefcase, Users, ArrowRight, Download, Star, ExternalLink } from 'lucide-react';
 import { createClient } from '@/lib/supabaseServer';
@@ -94,7 +95,7 @@ export default async function JobApplicantsPage({
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 text-slate-500 text-sm">{new Date(app.applied_at).toLocaleDateString('ar-EG')}</td>
+                                            <td className="px-6 py-4 text-slate-500 text-sm">{formatDate(app.applied_at)}</td>
                                             <td className="px-6 py-4">
                                                 <button className="flex items-center gap-2 text-slate-600 hover:text-blue-600 text-sm font-bold transition-colors bg-white border border-gray-200 hover:border-blue-200 px-3 py-1.5 rounded-lg shadow-sm">
                                                     <Download className="w-4 h-4" />

@@ -71,19 +71,19 @@ export default function JobsCitiesPage() {
     return (
         <div className="min-h-screen bg-slate-50 font-sans pb-20" dir="rtl">
             {/* Hero Header */}
-            <div className="relative bg-gradient-to-br from-[#022c22] via-[#04452e] to-[#022c22] text-white pt-12 pb-36 overflow-hidden rounded-b-[4rem] border-b-8 border-emerald-500">
+            <div className="relative bg-gradient-to-br from-[#0b3f6b] via-[#115d9a] to-[#0b3f6b] text-white pt-12 pb-36 overflow-hidden rounded-b-[4rem] border-b-8 border-[#115d9a]">
                 <div className="absolute inset-0 opacity-10"
                     style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'0.4\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")' }}
                 />
                 <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
-                    <div className="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/40 px-4 py-2 rounded-full text-emerald-300 text-sm font-bold mb-6">
+                    <div className="inline-flex items-center gap-2 bg-[#115d9a]/20 border border-teal-300/40 px-4 py-2 rounded-full text-sky-200 text-sm font-bold mb-6">
                         <MapPin className="w-4 h-4" />
                         <span>تصفح الوظائف حسب المدينة</span>
                     </div>
                     <h1 className="text-5xl md:text-7xl font-black mb-4 leading-tight">
-                        وظائف في <span className="text-emerald-400">جميع مدن</span><br />المملكة
+                        وظائف في <span className="text-teal-300">جميع مدن</span><br />المملكة
                     </h1>
-                    <p className="text-emerald-200 text-lg mb-10 max-w-xl mx-auto">
+                    <p className="text-blue-100 text-lg mb-10 max-w-xl mx-auto">
                         اختر مدينتك وابدأ رحلتك الوظيفية مباشرةً
                     </p>
                     <div className="max-w-xl mx-auto bg-white/10 backdrop-blur-sm p-2 rounded-3xl border border-white/20 flex items-center gap-3">
@@ -107,7 +107,7 @@ export default function JobsCitiesPage() {
                         <div className="flex items-center gap-3 mb-5 px-1">
                             <div className="h-px flex-1 bg-slate-200" />
                             <span className="bg-white border border-slate-200 text-slate-600 font-black text-sm px-4 py-1.5 rounded-full shadow-sm flex items-center gap-1.5">
-                                <MapPin className="w-3.5 h-3.5 text-emerald-500" />
+                                <MapPin className="w-3.5 h-3.5 text-[#115d9a]" />
                                 {region}
                             </span>
                             <div className="h-px flex-1 bg-slate-200" />
@@ -120,16 +120,16 @@ export default function JobsCitiesPage() {
                                     <Link
                                         key={city.name}
                                         href={`/jobs/city/${encodeURIComponent(city.name)}`}
-                                        className="group bg-white rounded-2xl p-5 border border-slate-100 hover:border-emerald-400 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col items-center text-center relative overflow-hidden"
+                                        className="group bg-white rounded-2xl p-5 border border-slate-100 hover:border-teal-300 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col items-center text-center relative overflow-hidden"
                                     >
-                                        <div className="absolute inset-0 bg-gradient-to-br from-emerald-50/0 to-emerald-100/0 group-hover:from-emerald-50/50 group-hover:to-emerald-100/30 transition-all duration-300" />
+                                        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/0 to-blue-100/0 group-hover:from-blue-50/50 group-hover:to-blue-100/30 transition-all duration-300" />
                                         <div className="relative z-10">
                                             <span className="text-4xl mb-3 block">{city.emoji}</span>
-                                            <h3 className="font-black text-slate-800 text-base group-hover:text-emerald-700 transition-colors mb-2">
+                                            <h3 className="font-black text-slate-800 text-base group-hover:text-[#115d9a] transition-colors mb-2">
                                                 {city.name}
                                             </h3>
                                             {count > 0 ? (
-                                                <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-700 text-xs font-black px-3 py-1 rounded-full">
+                                                <span className="inline-flex items-center gap-1 bg-blue-100 text-[#115d9a] text-xs font-black px-3 py-1 rounded-full">
                                                     <Building2 className="w-3 h-3" />
                                                     {count} وظيفة
                                                 </span>
@@ -139,7 +139,7 @@ export default function JobsCitiesPage() {
                                                 </span>
                                             )}
                                         </div>
-                                        <ChevronLeft className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-200 group-hover:text-emerald-400 transition-colors" />
+                                        <ChevronLeft className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-200 group-hover:text-teal-300 transition-colors" />
                                     </Link>
                                 );
                             })}
@@ -150,12 +150,12 @@ export default function JobsCitiesPage() {
 
             {/* Bottom CTA */}
             <div className="max-w-3xl mx-auto px-4 mt-16 text-center">
-                <div className="bg-gradient-to-br from-[#022c22] to-[#04452e] rounded-3xl p-10 text-white">
+                <div className="bg-gradient-to-br from-[#0b3f6b] to-[#115d9a] rounded-3xl p-10 text-white">
                     <h2 className="text-2xl font-black mb-3">لديك وظيفة شاغرة؟</h2>
-                    <p className="text-emerald-200 mb-6">أضف وظيفتك مجاناً وابدأ في تلقي طلبات المتقدمين</p>
+                    <p className="text-blue-100 mb-6">أضف وظيفتك مجاناً وابدأ في تلقي طلبات المتقدمين</p>
                     <Link
                         href="/post/job"
-                        className="inline-block bg-emerald-500 hover:bg-emerald-400 text-white font-black px-8 py-4 rounded-2xl transition-all shadow-xl hover:shadow-emerald-500/30"
+                        className="inline-block bg-[#115d9a] hover:bg-teal-300 text-white font-black px-8 py-4 rounded-2xl transition-all shadow-xl hover:shadow-[#115d9a]/30"
                     >
                         + أضف وظيفة شاغرة
                     </Link>

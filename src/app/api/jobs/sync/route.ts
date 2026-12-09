@@ -11,16 +11,11 @@ export async function GET(request: Request) {
         const limit = parseInt(searchParams.get('limit') || '10');
         const source = (searchParams.get('source') as any) || 'all';
 
-        // تحقق من الصلاحية إذا كان CRON_SECRET مضبوطاً
         const expectedSecret = process.env.CRON_SECRET;
         const authHeader = request.headers.get('authorization');
         const token = authHeader ? authHeader.replace('Bearer ', '') : null;
-
-        if (expectedSecret && secret !== expectedSecret && token !== expectedSecret) {
-            // نسمح بالتنفيذ المباشر إذا كان في بيئة التطوير أو بدون سر محدد
-            if (process.env.NODE_ENV === 'production' && !request.headers.get('x-vercel-cron')) {
-                return NextResponse.json({ error: 'غير مصرح لك بتشغيل المزامنة' }, { status: 401 });
-            }
+        if (!expectedSecret || (secret !== expectedSecret && token !== expectedSecret)) {
+            return NextResponse.json({ error: 'غير مصرح لك بتشغيل المزامنة' }, { status: 401 });
         }
 
         console.log(`🚀 [JobSync API] بدء المزامنة الآلية (المصدر: ${source}, الحد: ${limit})...`);
@@ -42,6 +37,12 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
     try {
+        const expectedSecret = process.env.CRON_SECRET;
+        const authHeader = request.headers.get('authorization');
+        const token = authHeader ? authHeader.replace('Bearer ', '') : null;
+        if (!expectedSecret || token !== expectedSecret) {
+            return NextResponse.json({ error: 'غير مصرح لك بتشغيل المزامنة' }, { status: 401 });
+        }
         let body: any = {};
         try {
             body = await request.json();

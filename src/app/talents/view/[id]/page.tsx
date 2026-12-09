@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 
 import { useEffect, useState, useRef } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
@@ -104,7 +105,7 @@ export default function PostDetailsPage() {
                                 <h2 className="text-xl font-bold text-gray-900">{post.profiles?.full_name}</h2>
                                 <p className="text-sm text-[#115d9a] font-bold">{post.profiles?.job_title}</p>
                                 <p className="text-xs text-gray-400 mt-1 flex items-center gap-1">
-                                    <Clock className="w-3 h-3" /> تم النشر: {new Date(post.created_at).toLocaleDateString('ar-SA')}
+                                    <Clock className="w-3 h-3" /> تم النشر: {formatDate(post.created_at)}
                                 </p>
                             </div>
                         </div>

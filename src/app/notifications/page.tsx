@@ -1,4 +1,5 @@
 'use client';
+import { formatTime } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
@@ -64,7 +65,7 @@ export default function NotificationsPage() {
                                         <h3 className="font-bold text-slate-900 mb-1 group-hover:text-[#115d9a]">{notif.title}</h3>
                                         <p className="text-slate-500 text-sm">{notif.message}</p>
                                         <span className="text-[10px] text-slate-400 mt-2 flex items-center gap-1 font-bold">
-                                            <Clock className="w-3 h-3" /> {new Date(notif.created_at).toLocaleTimeString('ar-SA')}
+                                            <Clock className="w-3 h-3" /> {formatTime(notif.created_at)}
                                         </span>
                                     </div>
                                 </Link>

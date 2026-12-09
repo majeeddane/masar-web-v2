@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/format';
 'use client'
 
 import { useState } from 'react'
@@ -158,7 +159,7 @@ export default function MyJobsTable({ jobs }: { jobs: Job[] }) {
                                             <Calendar className="w-4 h-4" />
                                             <span dir="ltr">
                                                 {/* Fallback to Date.now if created_at is missing to prevent crash */}
-                                                {new Date(job.created_at || Date.now()).toLocaleDateString('ar-SA')}
+                                                {formatDate(job.created_at || Date.now())}
                                             </span>
                                         </div>
                                     </td>

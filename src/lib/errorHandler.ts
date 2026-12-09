@@ -9,6 +9,7 @@ export function getArabicErrorMessage(error: any): string {
         : error?.message || error?.error_description || error?.error || JSON.stringify(error);
 
     const lower = message.toLowerCase();
+    const rawMessage = message;
 
     // 1. أخطاء الاتصال والشبكة وبيئة العمل
     if (

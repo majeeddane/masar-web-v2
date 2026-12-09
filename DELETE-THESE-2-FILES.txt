@@ -1,0 +1,3 @@
+Delete these 2 files from the GitHub repo (they held the fake jobs and are no longer used):
+src/scripts/seed-saudi-jobs.ts
+src/services/saudiJobFetcher.service.ts

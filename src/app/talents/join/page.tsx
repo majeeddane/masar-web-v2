@@ -60,7 +60,7 @@ export default function ProfessionalProfileSetup() {
     const [tempImageSrc, setTempImageSrc] = useState<string | null>(null);
     const [crop, setCrop] = useState({ x: 0, y: 0 });
     const [zoom, setZoom] = useState(1);
-    const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+    const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
     const [isCroppingModalOpen, setIsCroppingModalOpen] = useState(false);
 
     // تحميل البيانات (مع حماية ضد الأخطاء)

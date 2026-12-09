@@ -70,7 +70,7 @@ export default function ContactModal({ isOpen, onClose, phone, email, onChatClic
 
                     {/* Phase 2: Internal Chat */}
                     {onChatClick && (
-                        <button onClick={onChatClick} className="w-full flex items-center justify-center gap-2 bg-[#0084db] text-white py-4 rounded-xl font-black mt-4 hover:shadow-lg transition-all">
+                        <button onClick={onChatClick} className="w-full flex items-center justify-center gap-2 bg-[#115d9a] text-white py-4 rounded-xl font-black mt-4 hover:shadow-lg transition-all">
                             <MessageCircle className="w-5 h-5" />
                             محادثة داخلية (قريباً)
                         </button>

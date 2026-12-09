@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import Image from 'next/image';
-import { Bell, MessageSquare, Briefcase, User, Menu, X, Building2, BookOpen, LayoutDashboard, FileText, Home, Layers } from 'lucide-react';
+import { Bell, MessageSquare, Briefcase, User, Menu, X, Building2, BookOpen, LayoutDashboard, FileText, Home, Layers, Bookmark } from 'lucide-react';
 
 export default function Navbar() {
     const pathname = usePathname();
@@ -14,6 +14,8 @@ export default function Navbar() {
 
     const [unreadNotif, setUnreadNotif] = useState(0);
     const [unreadMsg, setUnreadMsg] = useState(0);
+    const [authReady, setAuthReady] = useState(false);
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
 
     const supabase = getSupabaseBrowserClient();
 
@@ -23,6 +25,8 @@ export default function Navbar() {
 
         const fetchData = async () => {
             const { data: { user } } = await supabase.auth.getUser();
+            setIsLoggedIn(!!user);
+            setAuthReady(true);
             if (!user) return;
 
             const { count: notifCount } = await supabase
@@ -50,8 +54,11 @@ export default function Navbar() {
         { name: 'الشركات المميزة', href: '/companies', icon: Briefcase },
         { name: 'الباحثين عن عمل', href: '/talents', icon: User },
         { name: 'مركز المعرفة', href: '/news', icon: BookOpen },
-        { name: 'لوحة التحكم', href: '/dashboard', icon: LayoutDashboard },
-        { name: 'إعلاناتي', href: '/dashboard/my-jobs', icon: Layers },
+        { name: 'المحفوظة', href: '/saved', icon: Bookmark },
+        ...(isLoggedIn ? [
+            { name: 'لوحة التحكم', href: '/dashboard', icon: LayoutDashboard },
+            { name: 'إعلاناتي', href: '/dashboard/my-jobs', icon: Layers },
+        ] : []),
     ];
 
     return (
@@ -63,12 +70,13 @@ export default function Navbar() {
                     {/* ✅ الحل النهائي للشعار: */}
                     <Link href="/" className="flex items-center gap-2 group flex-shrink-0 z-[1001]">
                         {/* Reduced mobile width to w-[110px] and height to h-[38px] to save space */}
-                        <div className="relative w-[110px] h-[38px] md:w-[130px] md:h-[45px] lg:w-[150px] lg:h-[55px] overflow-hidden transition-transform group-hover:scale-105 rounded-lg">
+                        <div className="relative w-[96px] h-[40px] md:w-[110px] md:h-[46px] lg:w-[120px] lg:h-[50px] transition-transform group-hover:scale-105">
                             <Image
                                 src="/logo.png"
                                 alt="Masar Logo"
                                 fill
-                                className="object-cover md:object-contain object-right scale-125 origin-right"
+                                className="object-contain object-right"
+                                sizes="(max-width: 768px) 96px, 120px"
                                 priority
                             />
                         </div>
@@ -93,6 +101,14 @@ export default function Navbar() {
                     {/* الأزرار اليسرى */}
                     {/* Reduced gap-1.5 to gap-1 on mobile to group items tighter */}
                     <div className="flex items-center justify-end gap-1.5 md:gap-2 xl:gap-3 flex-shrink-0 z-[1001]">
+                        {authReady && !isLoggedIn && (
+                            <div className="flex items-center gap-1.5">
+                                <Link href="/login" className="hidden sm:inline-flex px-3 py-2 rounded-xl text-[13px] font-bold text-slate-600 hover:bg-slate-100 transition-all">تسجيل الدخول</Link>
+                                <Link href="/signup" className="px-3 md:px-4 py-2 rounded-xl text-[12px] md:text-[13px] font-black bg-[#115d9a] text-white hover:bg-[#0e4d82] transition-all">حساب جديد</Link>
+                            </div>
+                        )}
+                        {isLoggedIn && (
+                            <>
                         <div className="flex items-center gap-1 md:gap-1.5">
                             {/* Reduced button sizes on mobile to w-9 h-9 */}
                             <Link href="/notifications" className="w-9 h-9 md:w-10 md:h-10 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-[#115d9a] transition-all relative">
@@ -125,6 +141,9 @@ export default function Navbar() {
                             </div>
                         </Link>
 
+                            </>
+                        )}
+
                         <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="lg:hidden w-9 h-9 md:w-10 md:h-10 flex items-center justify-center rounded-xl bg-[#115d9a] text-white shadow-lg active:scale-95 transition-transform z-[1002]">
                             {isMobileMenuOpen ? <X className="w-4 h-4 md:w-5 md:h-5" /> : <Menu className="w-4 h-4 md:w-5 md:h-5" />}
                         </button>
@@ -136,7 +155,7 @@ export default function Navbar() {
             {isMobileMenuOpen && (
                 <div className="lg:hidden absolute top-[100%] left-0 right-0 bg-white/95 backdrop-blur-3xl border-t border-slate-200 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] p-4 max-h-[85vh] overflow-y-auto z-[998] animate-in slide-in-from-top-2 duration-300">
                     {/* Welcome Section in Mobile Menu */}
-                    <div className="sm:hidden flex items-center gap-3 p-4 mb-3 bg-slate-50 rounded-2xl border border-slate-100">
+                    {isLoggedIn ? <div className="sm:hidden flex items-center gap-3 p-4 mb-3 bg-slate-50 rounded-2xl border border-slate-100">
                         <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center text-[#115d9a]">
                             <User className="w-6 h-6" />
                         </div>
@@ -144,7 +163,12 @@ export default function Navbar() {
                             <h3 className="font-black text-slate-800">أهلاً بك 👋</h3>
                             <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)} className="text-sm font-bold text-[#115d9a]">عرض الملف الشخصي</Link>
                         </div>
-                    </div>
+                    </div> : (
+                        <div className="sm:hidden flex gap-2 mb-3">
+                            <Link href="/login" onClick={() => setIsMobileMenuOpen(false)} className="flex-1 text-center p-3 rounded-2xl border border-slate-200 font-bold text-slate-700">تسجيل الدخول</Link>
+                            <Link href="/signup" onClick={() => setIsMobileMenuOpen(false)} className="flex-1 text-center p-3 rounded-2xl bg-[#115d9a] text-white font-black">حساب جديد</Link>
+                        </div>
+                    )}
 
                     <div className="grid grid-cols-1 gap-1.5">
                         {NAV_LINKS.map((link) => (

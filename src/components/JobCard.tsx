@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import Link from 'next/link';
@@ -6,6 +7,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MapPin, Clock, Building2, Briefcase } from 'lucide-react';
 import ContactModal from './ContactModal';
+import { jobSource } from '@/lib/format';
+import SaveJobButton from './SaveJobButton';
 
 interface Job {
     id: string;
@@ -19,6 +22,7 @@ interface Job {
     experience_level?: string;
     salary_range?: string; // Corrected
     phone?: string;
+    application_link?: string;
     email?: string;
 }
 
@@ -48,6 +52,7 @@ export default function JobCard({ job }: { job: Job }) {
             <div className="block group relative bg-white p-6 rounded-2xl border border-gray-100 hover:border-blue-300 hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
                 <Link href={`/jobs/${job.seo_url || job.id}`} className="absolute inset-0 z-0" />
 
+                <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2">{jobSource(job.application_link) && <span className="rounded-lg bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">المصدر: Jobiba</span>}<SaveJobButton jobId={job.id} /></div>
                 {isNew && (
                     <span className="absolute top-4 left-4 bg-red-500 text-white text-xs font-black px-2 py-1 rounded-full shadow-sm animate-pulse z-10 pointer-events-none">
                         جديد
@@ -83,7 +88,7 @@ export default function JobCard({ job }: { job: Job }) {
                     <div className="flex items-center justify-between text-sm text-slate-400 pt-4 border-t border-gray-50">
                         <div className="flex gap-4">
                             <span className="flex items-center gap-1"><MapPin className="w-4 h-4" strokeWidth={1.5} /> {job.city || 'غير محدد'}</span>
-                            <span className="flex items-center gap-1"><Clock className="w-4 h-4" strokeWidth={1.5} /> {new Date(job.created_at).toLocaleDateString('ar-EG')}</span>
+                            <span className="flex items-center gap-1"><Clock className="w-4 h-4" strokeWidth={1.5} /> {formatDate(job.created_at)}</span>
                         </div>
                     </div>
                 </div>
@@ -92,7 +97,7 @@ export default function JobCard({ job }: { job: Job }) {
                 <div className="mt-4 pt-2 relative z-20 flex justify-end">
                     <button
                         onClick={handleContactClick}
-                        className="bg-[#0084db] text-white px-6 py-2 rounded-xl font-bold text-sm shadow-lg shadow-blue-100 hover:bg-[#006bb3] transition-all"
+                        className="bg-[#115d9a] text-white px-6 py-2 rounded-xl font-bold text-sm shadow-lg shadow-blue-100 hover:bg-[#0e4d82] transition-all"
                     >
                         تواصل / تقديم
                     </button>

@@ -1,10 +1,13 @@
+import { formatDate, formatSalary, isSaudiOrRemote, postCategoryAr, isTestPost } from '@/lib/format';
 import Link from 'next/link';
 import {
   Briefcase, Users, Building2, MapPin,
   ArrowRight, Star, ArrowLeft,
   Code, PenTool, BarChart3, Stethoscope, HardHat,
-  MessageCircle, FileText, Newspaper, TrendingUp
+  MessageCircle, FileText, Newspaper, TrendingUp,
+  Search, Calculator, GraduationCap, Headphones, Utensils, Car
 } from 'lucide-react';
+import { SAUDI_CITIES } from '@/lib/constants';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 
@@ -33,90 +36,98 @@ export default async function LandingPage() {
     .select('*')
     .eq('is_active', true)
     .order('created_at', { ascending: false })
-    .limit(4);
+    .limit(12);
 
   // 3. Fetch Latest Posts (Limit 3)
   const { data: latestPosts } = await supabase
     .from('posts')
     .select('id, title, excerpt, published_at, cover_image, category')
     .order('published_at', { ascending: false })
-    .limit(3);
+    .limit(8);
+
+  const jobsShown = (latestJobs || []).filter((j) => isSaudiOrRemote(j.city)).slice(0, 4);
+  const postsShown = (latestPosts || []).filter((p) => !isTestPost(p)).slice(0, 3);
+  const showStats = (jobsCount || 0) + (seekersCount || 0) + (companiesCount || 0) > 0;
 
   return (
     <div className="min-h-screen bg-white font-sans text-right" dir="rtl">
 
-      {/* 1. Hero Section (First Impression) */}
-      <div className="relative bg-white overflow-hidden pb-12 lg:pb-0">
-        {/* Subtle Navy Gradient Background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-white to-teal-50/30 opacity-70"></div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 relative z-10 flex flex-col items-center text-center">
-          <div className="bg-blue-50 text-[#115d9a] px-4 py-1.5 rounded-full text-sm font-bold mb-8 border border-blue-100 inline-flex items-center gap-2 animate-in fade-in slide-in-from-bottom-4 duration-700 shadow-sm">
-            <Star className="h-4 w-4 fill-[#115d9a] text-[#115d9a]" />
-            منصة التوظيف الأذكى في المملكة
-          </div>
-
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-gray-900 mb-8 leading-tight animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
-            مسار: المنصة الأولى <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#115d9a] to-teal-500">
-              لربط الكفاءات السعودية بأصحاب العمل
-            </span>
+      {/* 1. Hero + search */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0b3f6b] via-[#115d9a] to-[#0e7490] text-white">
+        <div className="absolute -top-24 -left-24 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
+        <div className="absolute -bottom-32 -right-16 h-96 w-96 rounded-full bg-sky-300/20 blur-3xl" />
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-14 pb-20 md:pt-20 md:pb-24 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 px-4 py-1.5 text-sm font-bold mb-6">
+            <Star className="h-4 w-4 text-teal-300" /> منصة التوظيف السعودية
+          </span>
+          <h1 className="text-4xl md:text-6xl font-black leading-[1.25] mb-5">
+            وظيفتك القادمة <br className="md:hidden" />
+            <span className="text-teal-300">بين أيدي الكفاءات السعودية</span>
           </h1>
-
-          <p className="text-xl md:text-2xl text-gray-500 max-w-4xl mx-auto mb-12 leading-relaxed animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
-            سوق وظائف ذكي، بسيط، ومباشر.
-            <br className="hidden md:block" />
-            سواء كنت شركة تبحث عن مبدعين أو باحثاً عن فرصة تليق بمهاراتك.
+          <p className="text-lg md:text-xl text-blue-100/90 max-w-2xl mx-auto mb-10 leading-relaxed">
+            ابحث في وظائف المملكة حسب المسمى والمدينة والتخصص، أو انشر وظيفتك واوصل لأفضل المرشحين.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-5 w-full max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-10 duration-700 delay-300">
-            {/* Employer CTA */}
-            <Link
-              href="/talents"
-              className="group flex-1 bg-[#115d9a] hover:bg-[#0e4d82] text-white text-lg font-bold py-4 px-8 rounded-3xl transition-all shadow-xl shadow-blue-900/20 flex items-center justify-center gap-3 relative overflow-hidden"
-            >
-              <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
-              <Users className="h-6 w-6" />
-              <span>بحث عن مرشحين</span>
-            </Link>
+          <form action="/jobs/search" method="GET" className="mx-auto max-w-4xl rounded-3xl bg-white p-2 shadow-2xl shadow-black/20 flex flex-col md:flex-row gap-2 text-gray-900">
+            <label className="flex flex-1 items-center gap-3 rounded-2xl px-4 py-3 md:py-4 bg-slate-50 md:bg-transparent">
+              <Search className="h-5 w-5 text-[#115d9a] shrink-0" />
+              <input name="q" placeholder="المسمى الوظيفي أو الشركة" className="w-full bg-transparent outline-none text-base placeholder:text-gray-400" />
+            </label>
+            <label className="flex flex-1 items-center gap-3 rounded-2xl px-4 py-3 md:py-4 bg-slate-50 md:bg-transparent md:border-r md:border-gray-100">
+              <MapPin className="h-5 w-5 text-[#115d9a] shrink-0" />
+              <select name="city" defaultValue="" className="w-full bg-transparent outline-none text-base text-gray-700">
+                <option value="">كل المدن</option>
+                {SAUDI_CITIES.filter((c) => c !== 'الكل').map((c) => (<option key={c} value={c}>{c}</option>))}
+              </select>
+            </label>
+            <button type="submit" className="rounded-2xl bg-[#115d9a] hover:bg-[#0e4d82] text-white font-black px-8 py-4 transition-colors">
+              ابحث عن وظيفة
+            </button>
+          </form>
 
-            {/* Seeker CTA */}
-            <Link
-              href="/jobs"
-              className="group flex-1 bg-white hover:bg-gray-50 text-gray-800 border-2 border-gray-100 hover:border-[#115d9a] text-lg font-bold py-4 px-8 rounded-3xl transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-3"
-            >
-              <Briefcase className="h-6 w-6 text-teal-600" />
-              <span>تصفح الوظائف</span>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm text-blue-100">
+            <span className="opacity-80">الأكثر بحثاً:</span>
+            {['مبيعات وتسويق', 'حسابات', 'مهندس', 'طب وتمريض', 'برمجة'].map((t) => (
+              <Link key={t} href={`/jobs/${encodeURIComponent(t)}`} className="rounded-full bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-1 transition-colors">{t}</Link>
+            ))}
+          </div>
+
+          <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
+            <Link href="/post/job" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white text-[#115d9a] font-black px-6 py-3 hover:bg-blue-50 transition-colors">
+              <Building2 className="h-5 w-5" /> انشر وظيفة
+            </Link>
+            <Link href="/talents" className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/30 text-white font-bold px-6 py-3 hover:bg-white/10 transition-colors">
+              <Users className="h-5 w-5" /> ابحث عن مرشحين
             </Link>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* 2. Trust & Stats Bar - DYNAMIC */}
-      <div className="bg-[#115d9a] text-white py-12 relative z-20 shadow-lg -mt-4 mx-4 md:mx-auto max-w-6xl rounded-3xl overflow-hidden">
+      {/* 2. Trust & Stats Bar - DYNAMIC (real counts only) */}
+      {showStats && <div className="bg-[#115d9a] text-white py-12 relative z-20 shadow-lg -mt-4 mx-4 md:mx-auto max-w-6xl rounded-3xl overflow-hidden">
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-blue-400/30">
 
           <div className="flex flex-col items-center justify-center gap-2 group">
             <Briefcase className="h-8 w-8 text-blue-200 mb-2 group-hover:scale-110 transition-transform" />
-            <h3 className="text-4xl font-black font-numeric">+{jobsCount || 150}</h3>
+            <h3 className="text-4xl font-black font-numeric">{(jobsCount || 0)}+</h3>
             <p className="text-blue-100 font-medium">فرصة وظيفية متاحة</p>
           </div>
 
           <div className="flex flex-col items-center justify-center gap-2 group">
             <Users className="h-8 w-8 text-teal-300 mb-2 group-hover:scale-110 transition-transform" />
-            <h3 className="text-4xl font-black font-numeric">+{seekersCount || 500}</h3>
+            <h3 className="text-4xl font-black font-numeric">{(seekersCount || 0)}+</h3>
             <p className="text-blue-100 font-medium">كفاءة مهنية مسجلة</p>
           </div>
 
           <div className="flex flex-col items-center justify-center gap-2 group">
-            <Building2 className="h-8 w-8 text-purple-300 mb-2 group-hover:scale-110 transition-transform" />
-            <h3 className="text-4xl font-black font-numeric">+{companiesCount || 50}</h3>
+            <Building2 className="h-8 w-8 text-sky-200 mb-2 group-hover:scale-110 transition-transform" />
+            <h3 className="text-4xl font-black font-numeric">{(companiesCount || 0)}+</h3>
             <p className="text-blue-100 font-medium">شركة توظف عبر مسار</p>
           </div>
 
         </div>
-      </div>
+      </div>}
 
       {/* 3. Latest Jobs - DYNAMIC */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
@@ -131,15 +142,15 @@ export default async function LandingPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {latestJobs && latestJobs.length > 0 ? (
-            latestJobs.map((job) => (
+          {jobsShown.length > 0 ? (
+            jobsShown.map((job) => (
               <Link href={`/jobs/view/${job.id}`} key={job.id} className="group bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:border-blue-100 transition-all duration-300 block">
                 <div className="flex items-start justify-between mb-4">
                   <div className="bg-blue-50 w-12 h-12 rounded-xl flex items-center justify-center text-[#115d9a] font-bold text-lg group-hover:bg-[#115d9a] group-hover:text-white transition-colors">
                     {job.company?.[0] || 'م'}
                   </div>
                   <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-md font-medium">
-                    {new Date(job.created_at).toLocaleDateString('ar-SA')}
+                    {formatDate(job.created_at)}
                   </span>
                 </div>
                 <h3 className="font-bold text-lg text-gray-900 mb-2 group-hover:text-[#115d9a] transition-colors line-clamp-1">
@@ -149,14 +160,14 @@ export default async function LandingPage() {
 
                 <div className="flex flex-wrap gap-2 text-xs">
                   <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-lg font-medium">{job.work_type}</span>
-                  <span className="bg-teal-50 text-teal-700 px-2 py-1 rounded-lg font-medium">{job.salary_min ? `${job.salary_min} ر.س` : 'راتب تنافسي'}</span>
+                  <span className="bg-teal-50 text-teal-700 px-2 py-1 rounded-lg font-medium">{formatSalary(job.salary_min) || 'راتب تنافسي'}</span>
                 </div>
               </Link>
             ))
           ) : (
             <div className="col-span-full text-center py-10 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
               <Briefcase className="h-10 w-10 text-gray-300 mx-auto mb-3" />
-              <p className="text-gray-500">لا توجد وظائف معلنة حالياً - كن أول من يعلن!</p>
+              <p className="text-gray-500">نضيف وظائف جديدة من السعودية كل يوم. تابعنا أو انشر وظيفتك الآن.</p>
             </div>
           )}
         </div>
@@ -168,33 +179,55 @@ export default async function LandingPage() {
         </div>
       </div>
 
-      {/* 4. Category Quick-Access (Static is fine for now) */}
+      {/* 4. Categories */}
       <div className="bg-[#f8fafc] py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">تصفح حسب التخصص</h2>
-            <p className="text-gray-500">أكثر المجالات طلباً في سوق العمل السعودي</p>
+            <h2 className="text-3xl font-black text-gray-900 mb-3">تصفح الوظائف حسب التخصص</h2>
+            <p className="text-gray-500">اختر مجالك وشاهد الفرص المتاحة في المملكة</p>
           </div>
-
-          <div className="flex flex-wrap gap-4 justify-center">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { name: 'البرمجة والتطوير', icon: Code, color: 'text-blue-600' },
-              { name: 'الهندسة', icon: HardHat, color: 'text-orange-600' },
-              { name: 'التسويق والمبيعات', icon: BarChart3, color: 'text-green-600' },
-              { name: 'التصميم والإبداع', icon: PenTool, color: 'text-purple-600' },
-              { name: 'الطب والصحة', icon: Stethoscope, color: 'text-red-600' },
-              { name: 'الإدارة والأعمال', icon: Briefcase, color: 'text-gray-600' },
-            ].map((cat, idx) => (
+              { name: 'برمجة', icon: Code }, { name: 'تصميم', icon: PenTool },
+              { name: 'مبيعات وتسويق', icon: BarChart3 }, { name: 'حسابات', icon: Calculator },
+              { name: 'مهندس', icon: HardHat }, { name: 'طب وتمريض', icon: Stethoscope },
+              { name: 'تعليم وتدريس', icon: GraduationCap }, { name: 'إدارة', icon: Briefcase },
+              { name: 'خدمة الزبائن', icon: Headphones }, { name: 'موارد بشرية', icon: Users },
+              { name: 'سياحة ومطاعم', icon: Utensils }, { name: 'سائق', icon: Car },
+            ].map((cat) => (
               <Link
-                href={`/jobs?category=${cat.name}`}
-                key={idx}
-                className="bg-white border border-gray-200 hover:border-[#115d9a] px-8 py-4 rounded-full font-bold flex items-center gap-3 transition-all hover:shadow-lg hover:-translate-y-1 group"
+                href={`/jobs/${encodeURIComponent(cat.name)}`}
+                key={cat.name}
+                className="group bg-white border border-gray-100 hover:border-[#115d9a] rounded-2xl p-5 flex flex-col items-center gap-3 text-center transition-all hover:shadow-lg hover:-translate-y-0.5"
               >
-                <cat.icon className={`h-5 w-5 ${cat.color} group-hover:scale-110 transition-transform`} />
-                <span className="text-gray-700 group-hover:text-[#115d9a] transition-colors">{cat.name}</span>
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-[#115d9a] group-hover:bg-[#115d9a] group-hover:text-white transition-colors">
+                  <cat.icon className="h-6 w-6" />
+                </span>
+                <span className="font-bold text-gray-800 group-hover:text-[#115d9a] transition-colors">{cat.name}</span>
               </Link>
             ))}
           </div>
+          <div className="mt-8 text-center">
+            <Link href="/jobs" className="inline-flex items-center gap-2 text-[#115d9a] font-bold">كل التخصصات <ArrowLeft className="h-4 w-4" /></Link>
+          </div>
+        </div>
+      </div>
+
+      {/* 4b. How it works */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+        <h2 className="text-3xl font-black text-gray-900 text-center mb-12">كيف يعمل مسار؟</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            { n: '1', t: 'أنشئ حسابك', d: 'سجّل مجاناً كباحث عن عمل أو كصاحب عمل في دقيقة.', icon: Users },
+            { n: '2', t: 'ابحث أو انشر', d: 'تصفح الوظائف بحسب المدينة والتخصص، أو انشر وظيفتك.', icon: Search },
+            { n: '3', t: 'تواصل وقدّم', d: 'قدّم بضغطة، وتواصل مباشرة مع أصحاب العمل.', icon: MessageCircle },
+          ].map((x) => (
+            <div key={x.n} className="rounded-3xl border border-gray-100 bg-white p-8 text-center shadow-sm">
+              <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#115d9a] text-white"><x.icon className="h-7 w-7" /></span>
+              <h3 className="text-xl font-black text-gray-900 mb-2">{x.t}</h3>
+              <p className="text-gray-500 leading-relaxed">{x.d}</p>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -211,8 +244,8 @@ export default async function LandingPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {latestPosts && latestPosts.length > 0 ? (
-            latestPosts.map((post) => (
+          {postsShown.length > 0 ? (
+            postsShown.map((post) => (
               <Link href={`/news/${post.id}`} key={post.id} className="group cursor-pointer">
                 <div className="h-48 rounded-2xl bg-gray-100 overflow-hidden mb-4 relative">
                   {post.cover_image ? (
@@ -223,11 +256,11 @@ export default async function LandingPage() {
                     </div>
                   )}
                   <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-sm shadow-sm px-3 py-1 rounded-lg text-xs font-bold text-[#115d9a]">
-                    {post.category || 'عام'}
+                    {postCategoryAr(post.category)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-gray-500 mb-2">
-                  <span>{new Date(post.published_at).toLocaleDateString('ar-SA')}</span>
+                  <span>{formatDate(post.published_at)}</span>
                   <span>•</span>
                   <span>5 دقائق قراءة</span>
                 </div>

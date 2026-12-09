@@ -1,7 +1,6 @@
 'use client'
 
 import { LogOut } from 'lucide-react'
-import { createClient } from '@/lib/supabaseClient' // This is the CLIENT creation, might need adjustment if using SSR package everywhere
 import { useRouter } from 'next/navigation'
 
 export default function LogoutButton() {

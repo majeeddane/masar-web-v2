@@ -160,25 +160,38 @@ function createFallbackJob(rawJob: RawJobInput): ProcessedRealJob {
     const email = extractEmail(rawJob.description);
 
     // تخمين التصنيف تلقائياً
-    let matchedCategory = 'برمجة';
+    let matchedCategory = 'إدارة';
     const lowerTitle = (rawJob.title + ' ' + (rawJob.category || '')).toLowerCase();
-    
-    if (lowerTitle.includes('design') || lowerTitle.includes('ux') || lowerTitle.includes('ui') || lowerTitle.includes('art')) {
-        matchedCategory = 'تصميم';
-    } else if (lowerTitle.includes('marketing') || lowerTitle.includes('sales') || lowerTitle.includes('seo') || lowerTitle.includes('growth')) {
-        matchedCategory = 'مبيعات وتسويق';
-    } else if (lowerTitle.includes('manager') || lowerTitle.includes('management') || lowerTitle.includes('director') || lowerTitle.includes('lead')) {
-        matchedCategory = 'إدارة';
-    } else if (lowerTitle.includes('account') || lowerTitle.includes('finance') || lowerTitle.includes('audit')) {
-        matchedCategory = 'حسابات';
-    } else if (lowerTitle.includes('support') || lowerTitle.includes('customer') || lowerTitle.includes('service')) {
-        matchedCategory = 'خدمة الزبائن';
-    } else if (lowerTitle.includes('hr') || lowerTitle.includes('people') || lowerTitle.includes('recruiter')) {
-        matchedCategory = 'موارد بشرية';
-    } else if (lowerTitle.includes('devops') || lowerTitle.includes('system') || lowerTitle.includes('network') || lowerTitle.includes('cloud')) {
-        matchedCategory = 'كمبيوتر وشبكات';
-    } else if (lowerTitle.includes('web') || lowerTitle.includes('frontend')) {
-        matchedCategory = 'تصميم مواقع';
+    const RULES: Array<[string[], string]> = [
+        [['nurse', 'doctor', 'physician', 'pharmac', 'dentist', 'medical', 'clinic', 'health'], 'طب وتمريض'],
+        [['teacher', 'tutor', 'lecturer', 'instructor', 'trainer', 'education'], 'تعليم وتدريس'],
+        [['driver', 'chauffeur'], 'سائق'],
+        [['delivery', 'courier', 'rider'], 'عمال دليفري'],
+        [['security', 'guard'], 'حراسة وأمن'],
+        [['chef', 'cook', 'waiter', 'restaurant', 'barista', 'kitchen', 'hospitality', 'hotel'], 'سياحة ومطاعم'],
+        [['lawyer', 'legal', 'counsel', 'paralegal'], 'محاماة وقانون'],
+        [['translat', 'interpreter'], 'مترجمين'],
+        [['video', 'editor', 'motion', 'producer'], 'مونتاج وإخراج'],
+        [['public relations', 'pr ', 'communications'], 'علاقات عامة'],
+        [['data entry'], 'مدخل بيانات'],
+        [['secretar', 'receptionist', 'administrative assistant'], 'سكرتارية'],
+        [['fashion', 'tailor'], 'أزياء'],
+        [['fitness', 'gym'], 'لياقة بدنية'],
+        [['engineer', 'civil', 'mechanical', 'electrical', 'architect'], 'مهندس'],
+        [['carpenter', 'laundry', 'steward', 'technician', 'maintenance', 'mechanic', 'electrician', 'plumber'], 'تقني'],
+        [['devops', 'system', 'network', 'cloud', 'it support', 'infrastructure', 'security analyst'], 'كمبيوتر وشبكات'],
+        [['frontend', 'front-end', 'web design', 'wordpress'], 'تصميم مواقع'],
+        [['developer', 'software', 'programmer', 'backend', 'back-end', 'full stack', 'data scientist', 'machine learning'], 'برمجة'],
+        [['design', 'ux', 'ui ', 'graphic', 'creative'], 'تصميم'],
+        [['marketing', 'sales', 'seo', 'growth', 'business development', 'account executive'], 'مبيعات وتسويق'],
+        [['account', 'finance', 'audit', 'tax', 'payroll', 'treasury'], 'حسابات'],
+        [['support', 'customer', 'call center', 'service'], 'خدمة الزبائن'],
+        [[' hr ', 'human resources', 'talent', 'recruit', 'people'], 'موارد بشرية'],
+        [['manager', 'management', 'director', 'lead', 'head of', 'coordinator', 'supervisor'], 'إدارة'],
+    ];
+    const padded = ' ' + lowerTitle + ' ';
+    for (const [keys, cat] of RULES) {
+        if (keys.some(k => padded.includes(k))) { matchedCategory = cat; break; }
     }
 
     const formattedDescription = `📌 **نبذة عن الوظيفة:**

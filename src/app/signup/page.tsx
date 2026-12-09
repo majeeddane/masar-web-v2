@@ -40,7 +40,7 @@ export default function SignupPage() {
                                 name="fullName"
                                 type="text"
                                 required
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all"
                                 placeholder="مثال: محمد أحمد"
                             />
                         </div>
@@ -50,7 +50,7 @@ export default function SignupPage() {
                                 name="email"
                                 type="email"
                                 required
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all"
                                 placeholder="name@example.com"
                             />
                         </div>
@@ -61,7 +61,7 @@ export default function SignupPage() {
                                 type="password"
                                 required
                                 minLength={6}
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#0084db] outline-none transition-all"
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-[#115d9a] outline-none transition-all"
                                 placeholder="******"
                             />
                         </div>
@@ -77,14 +77,14 @@ export default function SignupPage() {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="group relative w-full flex justify-center py-4 px-4 border border-transparent text-sm font-black rounded-xl text-white bg-[#0084db] hover:bg-[#006bb3] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all shadow-lg shadow-blue-100"
+                            className="group relative w-full flex justify-center py-4 px-4 border border-transparent text-sm font-black rounded-xl text-white bg-[#115d9a] hover:bg-[#0e4d82] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all shadow-lg shadow-blue-100"
                         >
                             {isLoading ? <Loader2 className="animate-spin" /> : 'إنشاء حساب جديد'}
                         </button>
                     </div>
 
                     <div className="text-center mt-4">
-                        <Link href="/login" className="text-sm font-bold text-gray-400 hover:text-[#0084db] transition-colors">
+                        <Link href="/login" className="text-sm font-bold text-gray-400 hover:text-[#115d9a] transition-colors">
                             لديك حساب بالفعل؟ سجل دخولك
                         </Link>
                     </div>

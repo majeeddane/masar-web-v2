@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
@@ -184,7 +185,7 @@ export default function DashboardPage() {
                                         <div>
                                             <h3 className="font-bold text-lg text-gray-900">{job.title}</h3>
                                             <p className="text-sm text-gray-500 flex items-center gap-2">
-                                                <Clock className="w-3 h-3" /> نشرت في {new Date(job.created_at).toLocaleDateString('ar-SA')}
+                                                <Clock className="w-3 h-3" /> نشرت في {formatDate(job.created_at)}
                                             </p>
                                         </div>
                                     </div>
@@ -224,7 +225,7 @@ export default function DashboardPage() {
                                                                         {profile?.full_name || 'مستخدم مسار'}
                                                                     </Link>
                                                                     <p className="text-sm text-gray-500">{profile?.job_title || 'باحث عن عمل'}</p>
-                                                                    <p className="text-xs text-gray-400 mt-1">تقدم: {new Date(app.created_at).toLocaleDateString('ar-SA')}</p>
+                                                                    <p className="text-xs text-gray-400 mt-1">تقدم: {formatDate(app.created_at)}</p>
                                                                 </div>
                                                             </div>
 

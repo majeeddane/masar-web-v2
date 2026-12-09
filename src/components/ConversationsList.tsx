@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 import { useState, useEffect } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -215,7 +216,7 @@ export default function ConversationsList() {
                 <div className="flex justify-between items-center mb-1">
                   <h3 className={`font-bold text-sm truncate ${activeUserId === contact.id ? 'text-[#115d9a]' : 'text-gray-900'}`}>{contact.full_name || 'مستخدم مسار'}</h3>
                   <span className="text-[10px] text-gray-400 font-medium">
-                    {contact.last_msg ? new Date(contact.last_msg.created_at).toLocaleDateString('ar-SA') : 'جديد'}
+                    {contact.last_msg ? formatDate(contact.last_msg.created_at) : 'جديد'}
                   </span>
                 </div>
                 <p className={`text-xs truncate ${contact.unread_count > 0 ? 'font-bold text-gray-800' : 'text-gray-500'}`}>

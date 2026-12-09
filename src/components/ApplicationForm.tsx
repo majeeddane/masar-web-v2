@@ -122,7 +122,7 @@ export default function ApplicationForm({ jobId }: { jobId: string }) {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-[#0084db] hover:bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                    className="w-full bg-[#115d9a] hover:bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                     {loading ? (
                         <>

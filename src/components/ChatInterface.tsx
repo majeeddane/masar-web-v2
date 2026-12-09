@@ -1,4 +1,5 @@
 'use client';
+import { formatTime } from '@/lib/format';
 import { useState, useEffect, useRef } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import {
@@ -245,7 +246,7 @@ export default function ChatInterface({ currentUserId, contactId, adContext }: C
                         <p className="whitespace-pre-wrap text-sm leading-relaxed">{msg.content}</p>
                     )}
                     <div className={`text-[10px] mt-1 text-right ${isMe ? 'text-blue-100' : 'text-gray-400'}`}>
-                        {new Date(msg.created_at).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}
+                        {formatTime(msg.created_at)}
                     </div>
                 </div>
             </div>

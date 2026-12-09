@@ -1,4 +1,5 @@
 'use client';
+import { formatDate } from '@/lib/format';
 
 import { useState, useEffect } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
@@ -195,7 +196,7 @@ export default function ProfilePage() {
                                         </div>
                                     )}
                                     <div className="flex items-center gap-1">
-                                        <Calendar className="w-4 h-4" /> انضم في {new Date(profile.created_at).toLocaleDateString('ar-SA')}
+                                        <Calendar className="w-4 h-4" /> انضم في {formatDate(profile.created_at)}
                                     </div>
                                 </div>
                             </div>
