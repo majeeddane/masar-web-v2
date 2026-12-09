@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import OpenAI from 'openai';
+import { isAdminRequest } from '@/lib/adminAuth';
 
 // created lazily so the build never depends on OPENAI_API_KEY
 let _openai: OpenAI | null = null;
@@ -7,6 +8,9 @@ const getOpenAI = () => (_openai ||= new OpenAI({ apiKey: process.env.OPENAI_API
 
 export async function POST(req: Request) {
     try {
+        if (!(await isAdminRequest())) {
+            return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
+        }
         if (!process.env.OPENAI_API_KEY) {
             return NextResponse.json({ error: 'OPENAI_API_KEY غير مضبوط' }, { status: 503 });
         }

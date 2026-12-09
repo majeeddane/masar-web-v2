@@ -54,3 +54,6 @@ NOT done: the bad rows still exist in Supabase. To remove for good run `npm run 
 - Closed job: hidden from search, category, city, sitemap, JSON-LD (noindex); direct link shows "هذه الوظيفة أُغلقت".
 - Admin server actions now require a signed admin session; ADMIN_PASSWORD has no default ('admin' removed) - set it in Vercel.
 - src/scripts/test-reconcile.ts = the release test.
+
+## Batch 10
+- /api/generate-post now requires the signed admin session (401 otherwise); build no longer needs OPENAI_API_KEY.
