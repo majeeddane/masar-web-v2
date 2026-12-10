@@ -39,6 +39,7 @@ export interface RawJobInput {
     factsOnly?: boolean;
     /** ISO date the ad was posted at the source; ads without it (or older than MAX_JOB_AGE_DAYS) are skipped. */
     postedAt?: string;
+    expiresAt?: string;
 }
 
 export interface ProcessedRealJob {
@@ -225,7 +226,7 @@ export function guessCompany(raw: string): string {
 
 function buildFallback(raw: RawJobInput, text: string, email: string | null, phone: string | null): ProcessedRealJob {
     if (!raw.company) raw = { ...raw, company: guessCompany(text.slice(0, 800)) || 'جهة توظيف' };
-    const city = saudiCity(raw.location, raw.title, text.slice(0, 500));
+    const city = raw.source_name === 'Jobiba' ? saudiCity(raw.location) : saudiCity(raw.location, raw.title, text.slice(0, 500));
     const body = raw.factsOnly ? '' : text.length > 1800 ? text.slice(0, 1800).replace(/\s+\S*$/, '') + '...' : text;
     return {
         title: stripUnsafe(raw.title, 120) || 'وظيفة',
@@ -292,10 +293,10 @@ ${text}
         const duties = strList(parsed.duties, 8, 220), reqs = strList(parsed.requirements, 8, 220), benefits = strList(parsed.benefits, 6, 160);
         const summary = stripUnsafe(parsed.summary, 600);
         if (!summary && !duties.length && !reqs.length) return fallback; // nothing usable
-        const title = stripUnsafe(parsed.title, 120) || fallback.title;
+        const title = rawJob.source_name === 'Jobiba' ? fallback.title : stripUnsafe(parsed.title, 120) || fallback.title;
         const aiCompany = stripUnsafe(parsed.company, 80);
         const company = rawJob.company || aiCompany || fallback.company;
-        const city = SAUDI_CITIES.find(c => c !== 'الكل' && c === String(parsed.city || '').trim()) || fallback.city;
+        const city = rawJob.source_name === 'Jobiba' ? fallback.city : SAUDI_CITIES.find(c => c !== 'الكل' && c === String(parsed.city || '').trim()) || fallback.city;
         return {
             ...fallback,
             ai_used: true,

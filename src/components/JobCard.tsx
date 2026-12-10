@@ -4,7 +4,7 @@ import { formatDate } from '@/lib/format';
 
 import Link from 'next/link';
 import { MapPin, Clock, Building2, Briefcase } from 'lucide-react';
-import { jobSource } from '@/lib/format';
+import JobibaCredit from './JobibaCredit';
 import SaveJobButton from './SaveJobButton';
 
 interface Job {
@@ -14,6 +14,7 @@ interface Job {
     city: string;
     category?: string;
     created_at: string;
+    source_posted_at?: string | null;
     company_name?: string;
     job_type?: string; // Corrected to match new type
     experience_level?: string;
@@ -28,9 +29,9 @@ export default function JobCard({ job }: { job: Job }) {
     return (
         <>
             <div className="block group relative bg-white p-6 rounded-2xl border border-gray-100 hover:border-blue-300 hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                <Link href={`/jobs/${job.seo_url || job.id}`} className="absolute inset-0 z-0" />
+                <Link href={`/jobs/view/${job.id}`} aria-label={job.title} className="absolute inset-0 z-0" />
 
-                <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2">{jobSource(job.application_link) && <span className="rounded-lg bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700">المصدر: Jobiba</span>}<SaveJobButton jobId={job.id} /></div>
+                <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2"><JobibaCredit url={job.application_link} /><SaveJobButton jobId={job.id} /></div>
                 {isNew && (
                     <span className="absolute top-4 left-4 bg-red-500 text-white text-xs font-black px-2 py-1 rounded-full shadow-sm animate-pulse z-10 pointer-events-none">
                         جديد
@@ -66,7 +67,7 @@ export default function JobCard({ job }: { job: Job }) {
                     <div className="flex items-center justify-between text-sm text-slate-400 pt-4 border-t border-gray-50">
                         <div className="flex gap-4">
                             <span className="flex items-center gap-1"><MapPin className="w-4 h-4" strokeWidth={1.5} /> {job.city || 'غير محدد'}</span>
-                            <span className="flex items-center gap-1"><Clock className="w-4 h-4" strokeWidth={1.5} /> <PostedAt iso={job.created_at} className="text-xs" /></span>
+                            <span className="flex items-center gap-1"><Clock className="w-4 h-4" strokeWidth={1.5} /> <PostedAt iso={job.source_posted_at || job.created_at} className="text-xs" /></span>
                         </div>
                     </div>
                 </div>
@@ -77,7 +78,7 @@ export default function JobCard({ job }: { job: Job }) {
                         href={`/jobs/view/${job.id}`}
                         className="bg-[#115d9a] text-white px-6 py-2 rounded-xl font-bold text-sm shadow-lg shadow-blue-100 hover:bg-[#0e4d82] transition-all"
                     >
-                        عرض الوظيفة والتواصل
+                        تفاصيل الوظيفة
                     </Link>
                 </div>
             </div>

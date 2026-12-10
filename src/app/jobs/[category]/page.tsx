@@ -1,4 +1,5 @@
 'use client';
+import JobibaCredit from '@/components/JobibaCredit';
 import PostedAt from '@/components/PostedAt';
 import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import { formatDate } from '@/lib/format';
@@ -34,7 +35,7 @@ export default function JobCategoryFeed() {
                 const { data, error } = await supabase
                     .from('jobs')
                     .select(PUBLIC_JOB_COLUMNS)
-                    .eq('is_active', true)
+                    .eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`)
                     .order('created_at', { ascending: false });
 
                 if (error) {
@@ -145,11 +146,10 @@ export default function JobCategoryFeed() {
                 ) : filteredJobs.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                         {filteredJobs.map((job) => (
-                            <Link
-                                key={job.id}
-                                href={`/jobs/view/${job.id}`}
-                                className="group bg-white rounded-[2.5rem] p-7 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-blue-100 transition-all duration-500 flex flex-col h-full animate-in fade-in zoom-in-95"
+                            <div key={job.id}
+                                className="relative group bg-white rounded-[2.5rem] p-7 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-blue-100 transition-all duration-500 flex flex-col h-full animate-in fade-in zoom-in-95"
                             >
+                <Link href={`/jobs/view/${job.id}`} aria-label={job.title} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
                                 <div className="flex items-center gap-4 mb-6">
                                     <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 overflow-hidden flex items-center justify-center text-[#115d9a]">
                                         <Building2 className="w-7 h-7" />
@@ -159,16 +159,17 @@ export default function JobCategoryFeed() {
                                             {job.company || job.company_name || 'جهة غير محددة'}
                                         </span>
                                         <span className="text-[11px] text-slate-400 font-bold flex items-center gap-1 mt-0.5">
-                                            <Clock className="w-3.5 h-3.5" /> <PostedAt iso={job.created_at} />
+                                            <Clock className="w-3.5 h-3.5" /> <PostedAt iso={job.source_posted_at || job.created_at} />
                                         </span>
                                     </div>
                                 </div>
                                 <h3 className="text-xl font-black text-slate-800 mb-4 line-clamp-2 leading-snug">{job.title}</h3>
+                <div className="mb-2 empty:hidden"><JobibaCredit url={job.application_link} /></div>
                                 <div className="pt-5 border-t border-slate-50 flex items-center justify-between mt-auto">
                                     <span className="flex items-center gap-1.5 bg-blue-50 text-[#115d9a] px-3 py-1.5 rounded-xl text-xs font-black"><MapPin className="w-3.5 h-3.5" /> {job.city || job.location}</span>
                                     <ChevronLeft className="w-5 h-5 text-slate-300" />
                                 </div>
-                            </Link>
+                            </div>
                         ))}
                     </div>
                 ) : (

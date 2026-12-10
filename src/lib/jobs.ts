@@ -10,7 +10,7 @@ export const getJobs = async (filters?: { q?: string; city?: string; type?: stri
     let query = supabase
         .from('jobs')
         .select(PUBLIC_JOB_COLUMNS)
-        .eq('is_active', true)
+        .eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`)
         .order('created_at', { ascending: false });
 
     const limit = filters?.limit || 10;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { isAdminRequest } from '@/lib/adminAuth';
 import { extractEmails, extractSaudiPhones, stripContacts } from '@/lib/ai';
+import { jobibaUrl, freshJobDate, maxJobAgeDays } from '@/lib/jobiba';
 import { extractLinks } from '@/lib/adIntake';
 import { MASAR_JOB_CATEGORIES, SAUDI_CITIES } from '@/lib/constants';
 
@@ -14,22 +15,24 @@ function db() {
     if (!url || !key) throw new Error('SUPABASE_SERVICE_ROLE_KEY غير مضبوط في فيرسل.');
     return createClient(url, key, { auth: { persistSession: false } });
 }
-const COLS = 'id,title,company_name,category,city,job_type,experience_level,description,contact_phone,contact_email,application_link,created_at';
+const COLS = 'id,title,company_name,category,city,job_type,experience_level,description,contact_phone,contact_email,application_link,created_at,source_posted_at,source_expires_at';
 
 function publicLink(l: any): string {
+    if (jobibaUrl(l)) return l;
     return typeof l === 'string' && /^https?:\/\//i.test(l) && !/jobiba\.com/i.test(l) ? l : '';
 }
 const hasContact = (r: any) => !!(r.contact_phone || r.contact_email || publicLink(r.application_link));
+const isFresh = (r: any) => freshJobDate(r.source_posted_at || (!jobibaUrl(r.application_link) ? r.created_at : null)) &&
+    (!r.source_expires_at || Date.parse(r.source_expires_at) > Date.now());
+const cutoff = () => new Date(Date.now() - maxJobAgeDays() * 86_400_000).toISOString();
+const eligibleDate = () => `source_posted_at.gte.${cutoff()},and(source_posted_at.is.null,created_at.gte.${cutoff()})`;
 
 export async function GET() {
     if (!(await isAdminRequest())) return NextResponse.json({ error: 'غير مصرح. سجل دخول الأدمن أولاً.' }, { status: 401 });
     try {
-        // auto-expire drafts older than MAX_JOB_AGE_DAYS (default 4); hidden tombstone so they are not re-pulled
-        const days = Math.max(1, parseInt(process.env.MAX_JOB_AGE_DAYS || '4', 10) || 4);
-        await db().from('jobs').update({ type: 'rejected' }).eq('type', 'draft').eq('is_active', false).lt('created_at', new Date(Date.now() - days * 86_400_000).toISOString());
-        const { data, error } = await db().from('jobs').select(COLS).eq('type', 'draft').eq('is_active', false).order('created_at', { ascending: false }).limit(300);
+        const { data, error } = await db().from('jobs').select(COLS).eq('type', 'draft').eq('is_active', false).or(eligibleDate()).order('created_at', { ascending: false }).limit(300);
         if (error) throw error;
-        const drafts = (data || []).map((r: any) => ({ ...r, link: publicLink(r.application_link), application_link: undefined, hasContact: hasContact(r) }));
+        const drafts = (data || []).map((r: any) => ({ ...r, link: publicLink(r.application_link), application_link: undefined, jobiba: !!jobibaUrl(r.application_link), created_at: r.source_posted_at || r.created_at, hasContact: hasContact(r) && isFresh(r) }));
         return NextResponse.json({ drafts, count: drafts.length, categories: MASAR_JOB_CATEGORIES, cities: SAUDI_CITIES.filter(c => c !== 'الكل') });
     } catch (e: any) { return NextResponse.json({ error: e?.message || 'خطأ' }, { status: 500 }); }
 }
@@ -59,7 +62,12 @@ export async function POST(req: NextRequest) {
                 description, contact_phone: phone, phone_number: phone, phone, contact_email: email, email,
             };
             // an employer apply link replaces the private dedupe key only when the admin typed a real http link
-            if (link) patch.application_link = link;
+            const { data: original, error: readError } = await sb.from('jobs').select('application_link').eq('id', j.id).eq('type', 'draft').maybeSingle();
+            if (readError) throw readError;
+            if (!original) return NextResponse.json({ error: 'المسودة غير موجودة' }, { status: 404 });
+            if (jobibaUrl(original.application_link)) {
+                patch.contact_phone = patch.phone_number = patch.phone = patch.contact_email = patch.email = null;
+            } else if (link && !jobibaUrl(link)) patch.application_link = link;
             const { error } = await sb.from('jobs').update(patch).eq('id', j.id).eq('type', 'draft');
             if (error) throw error;
             return NextResponse.json({ ok: true });
@@ -73,7 +81,7 @@ export async function POST(req: NextRequest) {
         }
 
         if (action === 'publish' || action === 'publishAll') {
-            let q = sb.from('jobs').select(COLS).eq('type', 'draft').eq('is_active', false).limit(300);
+            let q = sb.from('jobs').select(COLS).eq('type', 'draft').eq('is_active', false).or(eligibleDate()).order('created_at', { ascending: false }).limit(300);
             if (action === 'publish') {
                 const ids: string[] = (Array.isArray(body.ids) ? body.ids : []).filter((x: any) => typeof x === 'string');
                 if (!ids.length) return NextResponse.json({ error: 'لا توجد وظائف محددة' }, { status: 400 });
@@ -81,7 +89,7 @@ export async function POST(req: NextRequest) {
             }
             const { data, error } = await q;
             if (error) throw error;
-            const ok = (data || []).filter((r: any) => hasContact(r) && (MASAR_JOB_CATEGORIES as readonly string[]).includes(r.category));
+            const ok = (data || []).filter((r: any) => hasContact(r) && isFresh(r) && (MASAR_JOB_CATEGORIES as readonly string[]).includes(r.category));
             const skipped = (data || []).length - ok.length;
             let published = 0;
             for (let i = 0; i < ok.length; i += 50) {

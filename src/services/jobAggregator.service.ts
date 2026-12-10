@@ -1,3 +1,4 @@
+import { JOBIBA_JOB_PREFIX, jobibaUrl, freshJobDate, maxJobAgeDays } from '@/lib/jobiba';
 import type { SourceAdapter } from '@/services/sources';
 import { createClient } from '@supabase/supabase-js';
 import { SAUDI_CITIES } from '@/lib/constants';
@@ -8,7 +9,7 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT
 
 const getAdminSupabase = () => createClient(supabaseUrl, serviceRoleKey);
 
-export const JOBIBA_JOB_PREFIX = 'https://jobiba.com/job/';
+export { JOBIBA_JOB_PREFIX } from '@/lib/jobiba';
 export function normalizeJobUrl(u: string): string {
     try { const x = new URL(u); x.hash = ''; x.search = ''; return (x.origin + x.pathname).replace(/\/+$/, ''); } catch { return ''; }
 }
@@ -48,51 +49,58 @@ export class JobAggregatorService {
             jubail: 'الجبيل', yanbu: 'ينبع', kharj: 'الخرج', 'al kharj': 'الخرج', neom: 'تبوك',
         };
         const MAX_PAGES = 100; // a country feed is a handful of pages; hitting this cap means the read is NOT complete
-        const TIME_BUDGET_MS = 45_000;
+        const TIME_BUDGET_MS = 12_000;
         const started = Date.now();
         const out: RawJobInput[] = [];
         const seen = new Set<string>();
         let next: string | null = 'https://jobiba.com/feeds/sa/feed.json';
         let pages = 0;
+        const visited = new Set<string>();
         const headers = { 'User-Agent': 'MasarPlatform/2.0 (+https://masar-web-v2.vercel.app)' };
         const readPage = async (url: string): Promise<any> => {
-            let lastErr: any;
-            for (let attempt = 0; attempt < 2; attempt++) {
-                try {
-                    const res: Response = await fetch(url, { headers, signal: AbortSignal.timeout(15_000), cache: 'no-store' });
-                    if (!res.ok) throw new Error(`HTTP ${res.status} from Jobiba`);
-                    const data: any = await res.json();
-                    if (!data || !Array.isArray(data.jobs)) throw new Error('Unexpected feed shape');
-                    return data;
-                } catch (e) { lastErr = e; }
-            }
-            throw lastErr;
+            const parsed = new URL(url);
+            if (parsed.origin !== 'https://jobiba.com' || parsed.username || parsed.password || parsed.search || parsed.hash || !/^\/feeds\/sa\/feed(?:\/after-[a-z0-9-]+)?\.json$/.test(parsed.pathname)) throw new Error('Invalid Jobiba feed URL');
+            const res = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(Math.max(1, Math.min(8_000, TIME_BUDGET_MS - (Date.now() - started)))), cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status} from Jobiba`);
+            const data = await res.json();
+            if (!data || !Array.isArray(data.jobs)) throw new Error('Unexpected feed shape');
+            return data;
         };
         try {
             while (next) {
                 if (pages >= MAX_PAGES) return { jobs: out, seen, complete: false, pages, reason: 'page cap reached' };
                 if (Date.now() - started > TIME_BUDGET_MS) return { jobs: out, seen, complete: false, pages, reason: 'time budget exceeded' };
+                if (visited.has(next)) throw new Error('Repeated feed page');
+                visited.add(next);
                 const data = await readPage(next);
                 pages++;
                 for (const j of data.jobs) {
-                    const key = normalizeJobUrl(j.url || '');
-                    if (key) seen.add(key); // every open job in the feed counts as "seen", even ones we do not import
-                    const loc: string = j.location || '';
-                    if (!/saudi|ksa|السعود/i.test(loc)) continue; // Saudi only
+                    const applyUrl = jobibaUrl(j.apply_url || j.url);
+                    if (!applyUrl) continue;
+                    const key = normalizeJobUrl(applyUrl);
+                    seen.add(key);
+                    if (jobibaUrl(j.url)) seen.add(normalizeJobUrl(j.url));
+                    // The official Saudi-only feed is authoritative when the city is not provided.
+                    const loc = typeof j.location === 'string' ? j.location : '';
+                    if (typeof j.title !== 'string' || !j.title.trim()) continue;
+                    const expiry = Date.parse(j.expiry_date || '');
+                    if (Number.isFinite(expiry) && expiry <= Date.now()) continue;
                     const lc = loc.toLowerCase();
-                    const ck = Object.keys(CITY_AR).find(k => lc.includes(k));
+                    const ck = Object.keys(CITY_AR).find(k => lc.split(/[,،]/).some(part => part.trim() === k));
                     const city = ck ? CITY_AR[ck] : '';
                     out.push({
                         title: j.title || 'وظيفة',
                         company: j.company || 'شركة',
                         description: j.description || '',
-                        url: j.url || j.apply_url || '',
+                        url: applyUrl,
                         location: city ? `${city}، السعودية` : 'السعودية',
                         salary: j.salary_min && j.salary_max ? `${j.salary_min} - ${j.salary_max} ${j.salary_currency || 'SAR'}` : '',
                         category: j.category || '',
                         job_type: j.employment_type || 'Full-time',
                         source_name: 'Jobiba',
                         postedAt: j.date_posted || '',
+                        expiresAt: Number.isFinite(expiry) ? new Date(expiry).toISOString() : undefined,
+                        factsOnly: true,
                     });
                 }
                 next = data.next_url || null;
@@ -116,7 +124,7 @@ export class JobAggregatorService {
         for (let page = 1; page <= 3; page++) {
             try {
                 if (page > 1) await new Promise(r => setTimeout(r, 1500));
-                const res = await fetch(`https://job.mshatly.com/feed/${page > 1 ? `?paged=${page}` : ''}`, { headers, signal: AbortSignal.timeout(15_000), cache: 'no-store' });
+                const res = await fetch(`https://job.mshatly.com/feed/${page > 1 ? `?paged=${page}` : ''}`, { headers, signal: AbortSignal.timeout(3_000), cache: 'no-store' });
                 if (!res.ok) return { jobs: out, complete: false, pages, reason: `HTTP ${res.status}` };
                 const xml = await res.text();
                 pages++;
@@ -179,7 +187,7 @@ export class JobAggregatorService {
         const live = rows.filter((r: any) => r.type !== 'draft' && r.type !== 'rejected');
         const active = live.filter((r: any) => r.is_active);
         const toClose = active.filter((r: any) => !feed.seen.has(normalizeJobUrl(r.application_link)));
-        const toReopen = live.filter((r: any) => !r.is_active && feed.seen.has(normalizeJobUrl(r.application_link)));
+        // Never auto-reopen: a job may have been closed by an admin or expired.
         // safety net: a sudden mass disappearance is treated as a bad read, not as real closures
         if (active.length >= 20 && toClose.length > active.length * 0.5) {
             return { closed: 0, reopened: 0, skipped: `would close ${toClose.length}/${active.length} jobs at once, treated as a bad read` };
@@ -189,10 +197,6 @@ export class JobAggregatorService {
         for (const ids of chunk(toClose.map((r: any) => r.id), 100)) {
             const { error: e } = await supabase.from('jobs').update({ is_active: false }).in('id', ids).eq('user_id', syncUserId);
             if (!e) closed += ids.length;
-        }
-        for (const ids of chunk(toReopen.map((r: any) => r.id), 100)) {
-            const { error: e } = await supabase.from('jobs').update({ is_active: true }).in('id', ids).eq('user_id', syncUserId);
-            if (!e) reopened += ids.length;
         }
         return { closed, reopened };
     }
@@ -243,6 +247,7 @@ export class JobAggregatorService {
 
     // 5. محرك المزامنة والمعالجة الشاملة
     async runSync(options: SyncOptions = {}): Promise<SyncReport> {
+        const runStarted = Date.now();
         const envLimit = parseInt(process.env.JOBS_PER_RUN || '30', 10);
         const limitPerSource = Math.min(Math.max(options.limitPerSource || envLimit || 30, 1), 60);
         const source = options.source || 'all';
@@ -263,6 +268,8 @@ export class JobAggregatorService {
         };
 
         const rawJobsList: RawJobInput[] = [];
+        const rawLimit = Number.parseInt(process.env.JOBIBA_MAX_PER_RUN ?? '10', 10);
+        const jobibaLimit = process.env.ENABLE_JOBIBA === 'false' ? 0 : Math.min(30, Math.max(0, Number.isFinite(rawLimit) ? rawLimit : 10));
 
         // Foreign sources (Jobicy, Arbeitnow, Remotive) were removed: the site is Saudi-only.
         // Add approved Saudi sources here (licensed feed / official API / employer-submitted feed),
@@ -271,9 +278,14 @@ export class JobAggregatorService {
         // Registered sources. Only adapters with termsStatus 'approved' are read; the rest are listed but never fetched.
         const adapters: SourceAdapter[] = [
             {
-                id: 'jobiba', name: 'Jobiba', termsStatus: 'approved', linkPrefix: JOBIBA_JOB_PREFIX,
-                termsNote: 'Public feed offered to aggregators; written storage permission still pending.',
-                fetch: async () => this.fetchFromJobibaSaudi(),
+                id: 'jobiba', name: 'Jobiba', termsStatus: jobibaLimit > 0 ? 'approved' : 'pending', linkPrefix: JOBIBA_JOB_PREFIX,
+                termsNote: 'Public feed for job sites: attribution, exact direct application link, at most one read per hour.',
+                fetch: async () => {
+                    const { data, error } = await getAdminSupabase().rpc('claim_jobiba_feed');
+                    if (error) return { jobs: [], seen: new Set<string>(), complete: false, pages: 0, reason: 'Run supabase/jobiba-p10.sql before enabling Jobiba' };
+                    if (data !== true) return { jobs: [], seen: new Set<string>(), complete: false, pages: 0, reason: 'Jobiba feed already read within the last hour' };
+                    return this.fetchFromJobibaSaudi();
+                },
             },
             {
                 id: 'mshatly', name: 'job.mshatly.com',
@@ -288,6 +300,7 @@ export class JobAggregatorService {
                 const feed: any = await ad.fetch();
                 rawJobsList.push(...feed.jobs);
                 if (ad.id === 'jobiba') {
+                    if (feed.reason?.includes('jobiba-p10.sql')) report.errors.push('Jobiba: نفّذ خطوة SQL من ملف الرفع أولاً.');
                     report.reconcile = await this.reconcileJobiba(feed, syncUserId);
                     console.log('[Jobiba] pages:', feed.pages, 'complete:', feed.complete, 'reconcile:', JSON.stringify(report.reconcile));
                 }
@@ -299,16 +312,15 @@ export class JobAggregatorService {
         report.totalFetched = rawJobsList.length;
 
         // Freshness rule: only ads posted within the last MAX_JOB_AGE_DAYS (default 4). No date = skipped.
-        const maxAgeDays = Math.max(1, parseInt(process.env.MAX_JOB_AGE_DAYS || '4', 10) || 4);
+        const maxAgeDays = maxJobAgeDays();
         const cutoffMs = Date.now() - maxAgeDays * 86_400_000;
         for (let i = rawJobsList.length - 1; i >= 0; i--) {
-            const t = Date.parse(rawJobsList[i].postedAt || '');
-            if (isNaN(t) || t < cutoffMs) { rawJobsList.splice(i, 1); report.skippedOld++; }
+            if (!freshJobDate(rawJobsList[i].postedAt)) { rawJobsList.splice(i, 1); report.skippedOld++; }
         }
         // Auto-expire unpublished drafts older than the same window (hidden tombstone, so they are not re-pulled).
         try {
             const { data: exp } = await getAdminSupabase().from('jobs').update({ type: 'rejected' })
-                .eq('type', 'draft').eq('is_active', false).lt('created_at', new Date(cutoffMs).toISOString()).select('id');
+                .eq('type', 'draft').eq('is_active', false).or(`source_posted_at.lt.${new Date(cutoffMs).toISOString()},and(source_posted_at.is.null,created_at.lt.${new Date(cutoffMs).toISOString()})`).select('id');
             report.expiredDrafts = exp?.length || 0;
         } catch (e: any) { report.errors.push(`انتهاء المسودات: ${e?.message || e}`); }
 
@@ -333,8 +345,14 @@ export class JobAggregatorService {
         if (process.env.REQUIRE_CONTACT !== 'false') {
             for (let i = uniqueJobs.length - 1; i >= 0; i--) {
                 const txt = `${uniqueJobs[i].title} ${uniqueJobs[i].description}`;
-                if (extractEmails(txt).length === 0 && extractSaudiPhones(txt).length === 0) { uniqueJobs.splice(i, 1); report.skippedNoContact++; }
+                if (!(uniqueJobs[i].source_name === 'Jobiba' && jobibaUrl(uniqueJobs[i].url)) && extractEmails(txt).length === 0 && extractSaudiPhones(txt).length === 0) { uniqueJobs.splice(i, 1); report.skippedNoContact++; }
             }
+        }
+        // Do not crowd out direct-contact sources. Cap Jobiba independently.
+        uniqueJobs.sort((a, b) => Number(a.source_name === 'Jobiba') - Number(b.source_name === 'Jobiba') || Date.parse(b.postedAt || '') - Date.parse(a.postedAt || ''));
+        let jobibaCount = 0;
+        for (let i = 0; i < uniqueJobs.length; i++) {
+            if (uniqueJobs[i].source_name === 'Jobiba' && ++jobibaCount > jobibaLimit) { uniqueJobs.splice(i, 1); i--; }
         }
         uniqueJobs.splice(limitPerSource);
         report.newJobsProcessed = uniqueJobs.length;
@@ -346,12 +364,14 @@ export class JobAggregatorService {
         const defaultUserId: string = syncUserId;
 
         // Clean + format every job (AI in small parallel batches with a global time budget; the rest use deterministic formatting)
-        const deadline = Date.now() + 40_000;
+        const deadline = runStarted + 42_000;
         const processedList: Array<ProcessedRealJob> = [];
         for (let i = 0; i < uniqueJobs.length; i += 5) {
             const chunk = uniqueJobs.slice(i, i + 5);
-            const useAI = Date.now() < deadline;
-            processedList.push(...await Promise.all(chunk.map(j => processRealJobWithAI(j, { useAI, timeoutMs: 15000 }))));
+            const remaining = deadline - Date.now();
+            const useAI = remaining > 3_500;
+            const timeoutMs = Math.max(1_000, Math.min(8_000, Math.floor((remaining - 1_500) / 2)));
+            processedList.push(...await Promise.all(chunk.map(j => processRealJobWithAI(j, { useAI, timeoutMs }))));
         }
 
         for (let idx = 0; idx < uniqueJobs.length; idx++) {
@@ -361,6 +381,8 @@ export class JobAggregatorService {
                 // third-party text is published only after the AI rewrote it in its own words
                 if (rawJob.factsOnly && !processed.ai_used) { report.skippedNotRewritten++; continue; }
 
+                const fromJobiba = rawJob.source_name === 'Jobiba';
+                const autoPublish = !fromJobiba && process.env.AUTO_PUBLISH === 'true';
                 const payload = {
                     user_id: defaultUserId,
                     title: processed.title,
@@ -374,16 +396,18 @@ export class JobAggregatorService {
                     salary_min: processed.salary_min,
                     salary_max: processed.salary_max,
                     salary_range: processed.salary_range,
-                    description: processed.description,
-                    phone: processed.contact_phone || processed.phone_number || null,
-                    phone_number: processed.contact_phone || processed.phone_number || null,
-                    contact_phone: processed.contact_phone || null,
-                    email: processed.contact_email || null,
-                    contact_email: processed.contact_email || null,
+                    description: fromJobiba ? processed.description.replace(/\n*📞 للتقديم[^\n]*$/, '') : processed.description,
+                    phone: fromJobiba ? null : processed.contact_phone || processed.phone_number || null,
+                    phone_number: fromJobiba ? null : processed.contact_phone || processed.phone_number || null,
+                    contact_phone: fromJobiba ? null : processed.contact_phone || null,
+                    email: fromJobiba ? null : processed.contact_email || null,
+                    contact_email: fromJobiba ? null : processed.contact_email || null,
+                    source_posted_at: rawJob.postedAt || null,
+                    source_expires_at: rawJob.expiresAt || null,
                     application_link: processed.application_link,
                     // saved as a DRAFT for the daily admin review (AUTO_PUBLISH=true would publish directly)
-                    is_active: process.env.AUTO_PUBLISH === 'true',
-                    ...(process.env.AUTO_PUBLISH === 'true' ? {} : { type: 'draft' }),
+                    is_active: autoPublish,
+                    ...(autoPublish ? {} : { type: 'draft' }),
                 };
 
                 const { data, error } = await supabase.from('jobs').insert(payload).select('id').single();
@@ -402,8 +426,6 @@ export class JobAggregatorService {
 
                 console.log(`✅ [${report.successfullyInserted}] تم إدراج الوظيفة بنجاح: ${processed.title} [${processed.category}]`);
 
-                // فاصل زمني بسيط لتفادي قيود معدل الطلبات (Rate Limiting)
-                await new Promise(resolve => setTimeout(resolve, 800));
             } catch (err: any) {
                 console.error(`❌ فشل حفظ الوظيفة (${rawJob.title}):`, err?.message || err);
                 report.failed++;

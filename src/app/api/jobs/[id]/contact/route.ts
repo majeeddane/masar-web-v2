@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { jobibaUrl } from '@/lib/jobiba';
 import { createClient } from '@supabase/supabase-js';
 
 export const dynamic = 'force-dynamic';
@@ -30,8 +31,9 @@ async function load(id: string) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
     const sb = db();
     if (!sb) return null;
-    const { data } = await sb.from('jobs').select('is_active, user_id, phone, phone_number, contact_phone, email, contact_email, application_link').eq('id', id).maybeSingle();
-    if (!data || data.is_active === false) return null;
+    const { data } = await sb.from('jobs').select('is_active, user_id, phone, phone_number, contact_phone, email, contact_email, application_link, type, source_expires_at').eq('id', id).maybeSingle();
+    if (!data || data.is_active !== true || ['draft', 'rejected'].includes(data.type) || (data.source_expires_at && Date.parse(data.source_expires_at) <= Date.now())) return null;
+    if (jobibaUrl(data.application_link)) return { phone: null, email: null, link: null, chat: false };
     const phone = (data.contact_phone || data.phone_number || data.phone || '').toString().trim() || null;
     const email = (data.contact_email || data.email || '').toString().trim() || null;
     // an employer's own apply link (never a Jobiba/source page)

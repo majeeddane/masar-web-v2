@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import JobibaCredit from '@/components/JobibaCredit';
 import { Bookmark, Building2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { formatDate } from '@/lib/format';
@@ -12,7 +13,7 @@ export default function SavedJobsPage() {
     const load = async () => {
         const ids = readSaved();
         if (!ids.length) { setJobs([]); setLoading(false); return; }
-        const { data } = await supabase.from('jobs').select('id,title,company_name,city,category,created_at').in('id', ids).eq('is_active', true);
+        const { data } = await supabase.from('jobs').select('id,title,company_name,city,category,created_at,source_posted_at,application_link').in('id', ids).eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`);
         const map = new Map((data || []).map((j: any) => [j.id, j]));
         setJobs(ids.map((i) => map.get(i)).filter(Boolean) as any[]);
         setLoading(false);
@@ -33,7 +34,8 @@ export default function SavedJobsPage() {
                                     <div className="min-w-0 flex-1">
                                         <h2 className="font-black text-gray-900 line-clamp-2">{j.title}</h2>
                                         <p className="mt-1 text-sm text-gray-500">{j.company_name}{j.city ? ` • ${j.city}` : ''}</p>
-                                        <p className="mt-2 text-xs text-gray-400">{formatDate(j.created_at)}</p>
+                                        <p className="mt-2 text-xs text-gray-400">{formatDate(j.source_posted_at || j.created_at)}</p>
+                                        <JobibaCredit url={j.application_link} />
                                     </div>
                                     <SaveJobButton jobId={j.id} />
                                 </div>

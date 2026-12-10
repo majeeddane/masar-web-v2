@@ -1,3 +1,4 @@
+import JobibaCredit from '@/components/JobibaCredit';
 import PostedAt from '@/components/PostedAt';
 import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import { formatDate, formatSalary, isSaudiOrRemote, postCategoryAr, isTestPost } from '@/lib/format';
@@ -36,7 +37,7 @@ export default async function LandingPage() {
   const { data: latestJobs } = await supabase
     .from('jobs')
     .select(PUBLIC_JOB_COLUMNS)
-    .eq('is_active', true)
+    .eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`)
     .order('created_at', { ascending: false })
     .limit(12);
 
@@ -146,13 +147,14 @@ export default async function LandingPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {jobsShown.length > 0 ? (
             jobsShown.map((job) => (
-              <Link href={`/jobs/view/${job.id}`} key={job.id} className="group bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:border-blue-100 transition-all duration-300 block">
+              <div  key={job.id} className="relative group bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:border-blue-100 transition-all duration-300 block">
+                <Link href={`/jobs/view/${job.id}`} aria-label={job.title} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
                 <div className="flex items-start justify-between mb-4">
                   <div className="bg-blue-50 w-12 h-12 rounded-xl flex items-center justify-center text-[#115d9a] font-bold text-lg group-hover:bg-[#115d9a] group-hover:text-white transition-colors">
                     {job.company?.[0] || 'م'}
                   </div>
                   <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-md font-medium">
-                    <PostedAt iso={job.created_at} />
+                    <PostedAt iso={job.source_posted_at || job.created_at} />
                   </span>
                 </div>
                 <h3 className="font-bold text-lg text-gray-900 mb-2 group-hover:text-[#115d9a] transition-colors line-clamp-1">
@@ -160,11 +162,12 @@ export default async function LandingPage() {
                 </h3>
                 <p className="text-gray-500 text-sm mb-4 line-clamp-1">{job.company} • {job.city}</p>
 
+                <div className="mb-2 empty:hidden"><JobibaCredit url={job.application_link} /></div>
                 <div className="flex flex-wrap gap-2 text-xs">
                   <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-lg font-medium">{job.work_type}</span>
                   <span className="bg-teal-50 text-teal-700 px-2 py-1 rounded-lg font-medium">{formatSalary(job.salary_min) || 'راتب تنافسي'}</span>
                 </div>
-              </Link>
+              </div>
             ))
           ) : (
             <div className="col-span-full text-center py-10 bg-gray-50 rounded-2xl border border-dashed border-gray-200">

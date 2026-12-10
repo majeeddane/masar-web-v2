@@ -1,10 +1,11 @@
+import JobibaCredit from '@/components/JobibaCredit';
 import PostedAt from '@/components/PostedAt';
 import Link from 'next/link';
 import { Search, MapPin, Briefcase, Building2, Plus } from 'lucide-react';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { SAUDI_CITIES, MASAR_JOB_CATEGORIES } from '@/lib/constants';
-import { jobSource, formatDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import SaveJobButton from '@/components/SaveJobButton';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,7 @@ export default async function JobSearchPage({ searchParams }: { searchParams: Pr
     { cookies: { get: (n: string) => cookieStore.get(n)?.value } }
   );
 
-  let query = supabase.from('jobs').select('id,title,company_name,city,category,created_at,job_type,salary_range,application_link').eq('is_active', true);
+  let query = supabase.from('jobs').select('id,title,company_name,city,category,created_at,job_type,salary_range,application_link,source_posted_at').eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`);
   if (q) query = query.or(`title.ilike.%${q}%,company_name.ilike.%${q}%,category.ilike.%${q}%`);
   if (city && city !== 'الكل') query = query.eq('city', city);
   if (category && MASAR_JOB_CATEGORIES.includes(category)) query = query.eq('category', category);
@@ -80,21 +81,23 @@ export default async function JobSearchPage({ searchParams }: { searchParams: Pr
         {jobs.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {jobs.map((j: any) => (
-              <Link key={j.id} href={`/jobs/view/${j.id}`} className="group rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-all hover:border-[#115d9a] hover:shadow-lg">
+              <div key={j.id} className="relative group rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-all hover:border-[#115d9a] hover:shadow-lg">
+                <Link href={`/jobs/view/${j.id}`} aria-label={j.title} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
                 <div className="flex items-start gap-4">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#115d9a]"><Building2 className="h-6 w-6" /></span>
                   <div className="min-w-0 flex-1">
                     <h2 className="font-black text-gray-900 group-hover:text-[#115d9a] line-clamp-2">{j.title}</h2>
                     <p className="mt-1 text-sm text-gray-500 line-clamp-1">{j.company_name}{j.city ? ` • ${j.city}` : ''}</p>
+                <div className="mb-2 empty:hidden"><JobibaCredit url={j.application_link} /></div>
                     <div className="mt-3 flex flex-wrap gap-2 text-xs">
                       {j.category && <span className="rounded-lg bg-blue-50 px-2 py-1 font-bold text-[#115d9a]">{j.category}</span>}
-                      <span className="rounded-lg bg-gray-100 px-2 py-1 text-gray-600"><PostedAt iso={j.created_at} /></span>
-                      {jobSource(j.application_link) && <span className="rounded-lg bg-emerald-50 px-2 py-1 font-bold text-emerald-700">المصدر: Jobiba</span>}
+                      <span className="rounded-lg bg-gray-100 px-2 py-1 text-gray-600"><PostedAt iso={j.source_posted_at || j.created_at} /></span>
+
                     </div>
                   </div>
                   <SaveJobButton jobId={j.id} />
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
         ) : (

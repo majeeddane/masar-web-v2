@@ -1,4 +1,5 @@
 'use client';
+import JobibaCredit from '@/components/JobibaCredit';
 import PostedAt from '@/components/PostedAt';
 import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import { formatDate } from '@/lib/format';
@@ -43,7 +44,7 @@ export default function JobsCityFeedPage() {
                 const { data } = await supabase
                     .from('jobs')
                     .select(PUBLIC_JOB_COLUMNS)
-                    .eq('is_active', true)
+                    .eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`)
                     .order('created_at', { ascending: false });
 
                 if (data) {
@@ -158,11 +159,10 @@ export default function JobsCityFeedPage() {
                 ) : filtered.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {filtered.map(job => (
-                            <Link
-                                key={job.id}
-                                href={`/jobs/view/${job.id}`}
-                                className="group bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-blue-100 transition-all duration-400 flex flex-col"
+                            <div key={job.id}
+                                className="relative group bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-blue-100 transition-all duration-400 flex flex-col"
                             >
+                <Link href={`/jobs/view/${job.id}`} aria-label={job.title} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
                                 {/* Company & Date */}
                                 <div className="flex items-center gap-3 mb-4">
                                     <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-2xl flex-shrink-0">
@@ -174,7 +174,7 @@ export default function JobsCityFeedPage() {
                                         </span>
                                         <span className="flex items-center gap-1 text-[11px] text-slate-400 font-bold mt-0.5">
                                             <Clock className="w-3 h-3" />
-                                            <PostedAt iso={job.created_at} />
+                                            <PostedAt iso={job.source_posted_at || job.created_at} />
                                         </span>
                                     </div>
                                     {job.category && (
@@ -208,6 +208,7 @@ export default function JobsCityFeedPage() {
                                     )}
                                 </div>
 
+                <div className="mb-2 empty:hidden"><JobibaCredit url={job.application_link} /></div>
                                 {/* Contact Row: contacts are shown only on the job page after a click */}
                                 <div className="mt-auto pt-4 border-t border-slate-50 flex items-center justify-between">
                                     <div className="flex items-center gap-2" />
@@ -216,7 +217,7 @@ export default function JobsCityFeedPage() {
                                         <ChevronLeft className="w-4 h-4" />
                                     </div>
                                 </div>
-                            </Link>
+                            </div>
                         ))}
                     </div>
                 ) : (

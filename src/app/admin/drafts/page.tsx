@@ -6,7 +6,7 @@ import { Loader2, Inbox, CheckCircle2, Trash2, Save, Phone, Mail, Globe, ArrowRi
 
 type Draft = {
     id: string; title: string; company_name: string; category: string; city: string; job_type: string; description: string;
-    contact_phone: string | null; contact_email: string | null; link: string; hasContact: boolean; created_at: string;
+    contact_phone: string | null; contact_email: string | null; link: string; jobiba?: boolean; hasContact: boolean; created_at: string;
 };
 const input = 'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#115d9a]';
 
@@ -43,7 +43,11 @@ export default function DraftsPage() {
         } catch (e: any) { setErr(e.message || 'خطأ'); return null; }
         finally { setBusy(''); }
     };
-    const upd = (id: string, patch: Partial<Draft>) => setDrafts(ds => ds.map(d => (d.id === id ? { ...d, ...patch } : d)));
+    const upd = (id: string, patch: Partial<Draft>) => setDrafts(ds => ds.map(d => {
+        if (d.id !== id) return d;
+        const next = { ...d, ...patch };
+        return { ...next, hasContact: d.jobiba ? d.hasContact : !!(next.contact_phone || next.contact_email || next.link) };
+    }));
 
     const save = async (d: Draft) => {
         const res = await call({ action: 'update', job: { id: d.id, title: d.title, company_name: d.company_name, category: d.category, city: d.city, description: d.description, contact_phone: d.contact_phone, contact_email: d.contact_email, link: d.link } }, 'save' + d.id);
@@ -53,7 +57,7 @@ export default function DraftsPage() {
     const publishOne = async (d: Draft) => {
         if (!(await save(d))) return;
         const res = await call({ action: 'publish', ids: [d.id] }, 'pub' + d.id);
-        if (res) { setMsg(res.published ? 'تم نشر الوظيفة.' : 'ما انتشرت: تحتاج رقم أو إيميل أو رابط.'); await load(); }
+        if (res) { setMsg(res.published ? 'تم نشر الوظيفة.' : 'ما انتشرت: تحقق من طريقة التقديم وتاريخ الإعلان.'); await load(); }
     };
     const rejectOne = async (d: Draft) => {
         if (!window.confirm('حذف هذه المسودة؟')) return;
@@ -63,7 +67,7 @@ export default function DraftsPage() {
     const publishAll = async () => {
         const res = await call({ action: 'publishAll' }, 'all');
         setConfirmAll(false);
-        if (res) { setMsg(`تم نشر ${res.published} وظيفة${res.skipped ? ` وتخطي ${res.skipped} (بدون تواصل)` : ''}.`); await load(); }
+        if (res) { setMsg(`تم نشر ${res.published} وظيفة${res.skipped ? ` وتخطي ${res.skipped} غير جاهزة` : ''}.`); await load(); }
     };
 
     const ready = drafts.filter(d => d.hasContact).length;
@@ -115,8 +119,8 @@ export default function DraftsPage() {
                                                 <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700">{d.category}</span>
                                                 {d.contact_phone && <span className="inline-flex items-center gap-1 text-blue-600"><Phone className="h-3 w-3" /> جوال</span>}
                                                 {d.contact_email && <span className="inline-flex items-center gap-1 text-orange-600"><Mail className="h-3 w-3" /> إيميل</span>}
-                                                {d.link && <span className="inline-flex items-center gap-1 text-emerald-600"><Globe className="h-3 w-3" /> رابط</span>}
-                                                {!d.hasContact && <span className="rounded-md bg-red-50 px-2 py-0.5 text-red-700">بدون تواصل</span>}
+                                                {d.link && <span className="inline-flex items-center gap-1 text-emerald-600"><Globe className="h-3 w-3" /> {d.jobiba ? "التقديم عبر Jobiba" : "رابط"}</span>}
+                                                {!d.hasContact && <span className="rounded-md bg-red-50 px-2 py-0.5 text-red-700">غير جاهزة للنشر</span>}
                                             </p>
                                         </div>
                                         <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
@@ -128,15 +132,15 @@ export default function DraftsPage() {
                                                 <label className="text-xs font-bold text-slate-500">الجهة<input className={input} value={d.company_name} onChange={e => upd(d.id, { company_name: e.target.value })} /></label>
                                                 <label className="text-xs font-bold text-slate-500">القسم<select className={input} value={d.category} onChange={e => upd(d.id, { category: e.target.value })}>{cats.map(c => <option key={c}>{c}</option>)}</select></label>
                                                 <label className="text-xs font-bold text-slate-500">المدينة<select className={input} value={cities.includes(d.city) ? d.city : 'السعودية'} onChange={e => upd(d.id, { city: e.target.value })}>{['السعودية', ...cities.filter(c => c !== 'السعودية')].map(c => <option key={c}>{c}</option>)}</select></label>
-                                                <label className="text-xs font-bold text-slate-500">الجوال<input dir="ltr" className={input} value={d.contact_phone || ''} onChange={e => upd(d.id, { contact_phone: e.target.value })} /></label>
-                                                <label className="text-xs font-bold text-slate-500">الإيميل<input dir="ltr" className={input} value={d.contact_email || ''} onChange={e => upd(d.id, { contact_email: e.target.value })} /></label>
-                                                <label className="text-xs font-bold text-slate-500 md:col-span-2">رابط التقديم (اختياري)<input dir="ltr" className={input} value={d.link} onChange={e => upd(d.id, { link: e.target.value })} /></label>
+                                                <label className="text-xs font-bold text-slate-500">الجوال<input dir="ltr" className={input} readOnly={d.jobiba} value={d.contact_phone || ''} onChange={e => upd(d.id, { contact_phone: e.target.value })} /></label>
+                                                <label className="text-xs font-bold text-slate-500">الإيميل<input dir="ltr" className={input} readOnly={d.jobiba} value={d.contact_email || ''} onChange={e => upd(d.id, { contact_email: e.target.value })} /></label>
+                                                <label className="text-xs font-bold text-slate-500 md:col-span-2">رابط التقديم (اختياري)<input dir="ltr" className={input} value={d.link} readOnly={d.jobiba} onChange={e => upd(d.id, { link: e.target.value })} /></label>
                                                 <label className="text-xs font-bold text-slate-500 md:col-span-2">الوصف<textarea rows={7} className={`${input} leading-7`} value={d.description} onChange={e => upd(d.id, { description: e.target.value })} /></label>
                                             </div>
                                             <div className="mt-4 flex flex-wrap justify-end gap-2">
                                                 <button onClick={() => rejectOne(d)} disabled={!!busy} className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-5 py-2 text-sm font-black text-red-700 hover:bg-red-100 disabled:opacity-50"><Trash2 className="h-4 w-4" /> حذف</button>
                                                 <button onClick={() => save(d)} disabled={!!busy} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-2 text-sm font-black text-slate-700 hover:bg-slate-50 disabled:opacity-50"><Save className="h-4 w-4" /> حفظ التعديل</button>
-                                                <button onClick={() => publishOne(d)} disabled={!!busy || (!d.contact_phone && !d.contact_email && !d.link)} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2 text-sm font-black text-white hover:bg-emerald-500 disabled:opacity-50"><CheckCircle2 className="h-4 w-4" /> نشر</button>
+                                                <button onClick={() => publishOne(d)} disabled={!!busy || !d.hasContact} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2 text-sm font-black text-white hover:bg-emerald-500 disabled:opacity-50"><CheckCircle2 className="h-4 w-4" /> نشر</button>
                                             </div>
                                         </div>
                                     )}

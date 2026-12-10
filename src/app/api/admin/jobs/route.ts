@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { revalidatePath } from 'next/cache';
+import { jobibaUrl } from '@/lib/jobiba';
 import { isAdminRequest } from '@/lib/adminAuth';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +37,7 @@ async function loadAll(sb: ReturnType<typeof db>) {
         const link = String(r.application_link || '');
         const imported = /^src:\/\//.test(link) || /jobiba\.com/i.test(link) || r.user_id === SYNC_OWNER;
         const source = imported ? 'ai' : adminIds.has(r.user_id) ? 'admin' : 'user';
-        const hasContact = !!(r.contact_phone || r.contact_email || r.phone || r.email || /^https?:\/\//.test(link) && !/jobiba\.com/i.test(link));
+        const hasContact = !!(jobibaUrl(link) || r.contact_phone || r.contact_email || r.phone || r.email || /^https?:\/\//.test(link) && !/jobiba\.com/i.test(link));
         const status = r.type === 'draft' ? 'draft' : r.type === 'rejected' ? 'hidden' : r.is_active ? 'published' : 'closed';
         const ageDays = Math.floor((now - new Date(r.created_at).getTime()) / 86_400_000);
         return { id: r.id, title: r.title, company: r.company_name || '', city: r.city || '', category: r.category || '', status, source, hasContact, ageDays, created_at: r.created_at };
