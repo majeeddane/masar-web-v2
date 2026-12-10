@@ -479,26 +479,44 @@ export default function AdminDashboard() {
                         </h1>
                         <p className="text-gray-400 mt-1">التحكم الكامل في منصة مسار</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                </div>
+
+                {/* Quick actions */}
+                <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-8">
                     <button
                         onClick={handleTriggerSync}
                         disabled={isSyncing || isPurging}
-                        className="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                        className="group text-right rounded-2xl p-4 bg-gradient-to-br from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 transition-all disabled:opacity-50 cursor-pointer"
                     >
-                        {isSyncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                        {isSyncing ? 'جارِ السحب...' : 'سحب الوظائف الآن'}
+                        {isSyncing ? <Loader2 className="h-6 w-6 animate-spin mb-3" /> : <Sparkles className="h-6 w-6 mb-3" />}
+                        <div className="font-black">{isSyncing ? 'جارِ السحب...' : 'سحب الوظائف الآن'}</div>
+                        <div className="text-xs text-emerald-100/80 mt-1">يحفظ مسودات للمراجعة</div>
                     </button>
-                    <Link href="/admin/drafts" className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2">
-                        📥 مسودات الوظائف (مراجعة ونشر)
+                    <Link href="/admin/drafts" className="rounded-2xl p-4 bg-gray-900 border border-emerald-500/30 hover:border-emerald-400 transition-all">
+                        <div className="text-2xl mb-2">📥</div>
+                        <div className="font-black text-white">مسودات الوظائف</div>
+                        <div className="text-xs text-gray-400 mt-1">راجع وانشر الكل بضغطة</div>
                     </Link>
-                    <Link href="/admin/intake" className="bg-teal-600 hover:bg-teal-500 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2">
-                        ✨ إضافة وظائف بالذكاء الاصطناعي (لصق إعلانات)
+                    <Link href="/admin/jobs" className="rounded-2xl p-4 bg-gray-900 border border-red-500/30 hover:border-red-400 transition-all">
+                        <div className="text-2xl mb-2">🗂️</div>
+                        <div className="font-black text-white">إدارة الوظائف والحذف</div>
+                        <div className="text-xs text-gray-400 mt-1">تحديد وحذف نهائي، فلاتر القديم</div>
                     </Link>
-                    <Link href="/dashboard" className="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2">
-                        <LayoutDashboard className="h-4 w-4" />
-                        العودة للموقع
+                    <Link href="/admin/intake" className="rounded-2xl p-4 bg-gray-900 border border-teal-500/30 hover:border-teal-400 transition-all">
+                        <div className="text-2xl mb-2">✨</div>
+                        <div className="font-black text-white">لصق إعلانات</div>
+                        <div className="text-xs text-gray-400 mt-1">الذكاء يرتبها ويصنفها</div>
                     </Link>
-                    </div>
+                    <Link href="/admin/cleanup" className="rounded-2xl p-4 bg-gray-900 border border-red-500/30 hover:border-red-400 transition-all">
+                        <div className="text-2xl mb-2">🧹</div>
+                        <div className="font-black text-white">تنظيف الموقع</div>
+                        <div className="text-xs text-gray-400 mt-1">حذف البيانات التجريبية</div>
+                    </Link>
+                    <Link href="/dashboard" className="rounded-2xl p-4 bg-gray-900 border border-gray-800 hover:border-gray-600 transition-all">
+                        <LayoutDashboard className="h-6 w-6 mb-3 text-gray-300" />
+                        <div className="font-black text-white">العودة للموقع</div>
+                        <div className="text-xs text-gray-400 mt-1">لوحة المستخدم</div>
+                    </Link>
                 </div>
 
                 {/* Toast Notification */}

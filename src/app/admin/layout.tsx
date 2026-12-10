@@ -40,6 +40,27 @@ export default async function AdminLayout({
                         لوحة التحكم
                     </Link>
                     <Link
+                        href="/admin/jobs"
+                        className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold transition-all"
+                    >
+                        <Briefcase className="w-5 h-5" />
+                        إدارة الوظائف والحذف
+                    </Link>
+                    <Link
+                        href="/admin/drafts"
+                        className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold transition-all"
+                    >
+                        <FileText className="w-5 h-5" />
+                        مسودات الوظائف
+                    </Link>
+                    <Link
+                        href="/admin/cleanup"
+                        className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-red-50 hover:text-red-700 rounded-xl font-bold transition-all"
+                    >
+                        <Users className="w-5 h-5" />
+                        تنظيف الموقع
+                    </Link>
+                    <Link
                         href="/admin/applications"
                         className="flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-blue-50 hover:text-blue-700 rounded-xl font-bold transition-all"
                     >
