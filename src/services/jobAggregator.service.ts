@@ -86,7 +86,7 @@ export class JobAggregatorService {
                     const expiry = Date.parse(j.expiry_date || '');
                     if (Number.isFinite(expiry) && expiry <= Date.now()) continue;
                     const lc = loc.toLowerCase();
-                    const ck = Object.keys(CITY_AR).find(k => lc.split(/[,،]/).some(part => part.trim() === k));
+                    const ck = Object.keys(CITY_AR).find(k => lc.split(/[,،]/).some((part: string) => part.trim() === k));
                     const city = ck ? CITY_AR[ck] : '';
                     out.push({
                         title: j.title || 'وظيفة',
@@ -383,9 +383,11 @@ export class JobAggregatorService {
 
                 const fromJobiba = rawJob.source_name === 'Jobiba';
                 const autoPublish = !fromJobiba && process.env.AUTO_PUBLISH === 'true';
-                const payload = {
+                const payload: any = {
                     user_id: defaultUserId,
                     title: processed.title,
+                    // the pre-translation title, kept so the original stays available on the job page
+                    title_original: rawJob.title && rawJob.title.trim() && rawJob.title.trim() !== processed.title.trim() ? rawJob.title.trim().slice(0, 200) : null,
                     company_name: processed.company_name || processed.company,
                     category: processed.category,
                     city: SAUDI_CITIES.find(c => c !== 'الكل' && `${processed.city || ''} ${processed.location || ''}`.includes(c)) || processed.city || 'السعودية',
@@ -410,7 +412,13 @@ export class JobAggregatorService {
                     ...(autoPublish ? {} : { type: 'draft' }),
                 };
 
-                const { data, error } = await supabase.from('jobs').insert(payload).select('id').single();
+                let { data, error } = await supabase.from('jobs').insert(payload).select('id').single();
+
+                if (error && /title_original/i.test(error.message || '')) {
+                    // supabase/titles-p11.sql not run yet: import anyway, without the original-title column
+                    delete payload.title_original;
+                    ({ data, error } = await supabase.from('jobs').insert(payload).select('id').single());
+                }
 
                 if (error) {
                     throw error;

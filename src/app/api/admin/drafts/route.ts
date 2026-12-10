@@ -15,7 +15,7 @@ function db() {
     if (!url || !key) throw new Error('SUPABASE_SERVICE_ROLE_KEY غير مضبوط في فيرسل.');
     return createClient(url, key, { auth: { persistSession: false } });
 }
-const COLS = 'id,title,company_name,category,city,job_type,experience_level,description,contact_phone,contact_email,application_link,created_at,source_posted_at,source_expires_at';
+const COLS = 'id,title,title_original,company_name,category,city,job_type,experience_level,description,contact_phone,contact_email,application_link,created_at,source_posted_at,source_expires_at';
 
 function publicLink(l: any): string {
     if (jobibaUrl(l)) return l;

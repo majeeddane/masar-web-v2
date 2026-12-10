@@ -1,3 +1,5 @@
+import { jobibaUrl } from '@/lib/jobiba';
+
 // Unified formatting: Latin digits everywhere, Gregorian dates, SAR currency.
 export function formatDate(d: string | number | Date | null | undefined): string {
     if (!d) return '';
@@ -44,10 +46,6 @@ export function cleanDescription(t?: string | null): string {
 }
 
 export function jobSource(link?: string | null): { name: string; url: string } | null {
-    try {
-        if (!link) return null;
-        const u = new URL(link);
-        if (u.hostname === 'jobiba.com' || u.hostname.endsWith('.jobiba.com')) return { name: 'Jobiba', url: link };
-    } catch {}
-    return null;
+    const url = jobibaUrl(link);
+    return url ? { name: 'Jobiba.com', url } : null;
 }

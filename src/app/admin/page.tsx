@@ -53,6 +53,7 @@ export default function AdminDashboard() {
 
     // Job Aggregator & AI Sync State
     const [isSyncing, setIsSyncing] = useState(false);
+    const [isLocalizing, setIsLocalizing] = useState(false);
     const [isPurging, setIsPurging] = useState(false);
     const [syncLimit, setSyncLimit] = useState(10);
     const [syncSource, setSyncSource] = useState<'all'>('all');
@@ -205,6 +206,38 @@ export default function AdminDashboard() {
     };
 
     // Trigger AI Real Job Sync
+    // Translates English titles of live imported jobs to Arabic (original kept on the job page).
+    const handleLocalizeTitles = async () => {
+        setIsLocalizing(true);
+        showToast('🌐 بدء تعريب العناوين الإنجليزية للوظائف المنشورة...', 'success');
+        try {
+            let replaced = 0, displayOnly = 0, failed = 0, columnsMissing = false;
+            for (let i = 0; i < 25; i++) {
+                const res = await fetch('/api/admin/localize-titles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scope: 'published' }) });
+                const d = await res.json();
+                if (!res.ok) throw new Error(d.error || 'فشل التعريب');
+                replaced += d.localized || 0;
+                displayOnly += d.displayOnly || 0;
+                failed = d.failed || 0;
+                columnsMissing = columnsMissing || !!d.columnsMissing;
+                if (!d.remaining) break;
+            }
+            const total = replaced + displayOnly;
+            if (columnsMissing && displayOnly === 0 && replaced === 0) {
+                showToast('نفّذ ملف SQL من الحزمة أولاً (عمود العنوان العربي غير موجود).', 'error');
+            } else if (total) {
+                showToast(`✅ تم تعريب ${total} عنواناً${displayOnly ? ` (منها ${displayOnly} لوظائف أصحاب العمل دون تغيير عنوانهم الأصلي)` : ''}.${failed ? ` تعذر ${failed}، اضغط الزر مرة أخرى لإعادة المحاولة.` : ''}`, failed ? 'error' : 'success');
+            } else {
+                showToast(failed ? `تعذر تعريب ${failed} عنواناً. تحقق من مفتاح Gemini ثم أعد المحاولة.` : 'كل العناوين المنشورة عربية أصلاً.', failed ? 'error' : 'success');
+            }
+            fetchAdminData();
+        } catch (err: any) {
+            showToast(`فشل التعريب: ${err.message}`, 'error');
+        } finally {
+            setIsLocalizing(false);
+        }
+    };
+
     const handleTriggerSync = async () => {
         setIsSyncing(true);
         setSyncReport(null);
@@ -497,6 +530,15 @@ export default function AdminDashboard() {
                         <div className="font-black text-white">مسودات الوظائف</div>
                         <div className="text-xs text-gray-400 mt-1">راجع وانشر الكل بضغطة</div>
                     </Link>
+                    <button
+                        onClick={handleLocalizeTitles}
+                        disabled={isLocalizing || isSyncing || isPurging}
+                        className="text-right rounded-2xl p-4 bg-gray-900 border border-sky-500/30 hover:border-sky-400 transition-all disabled:opacity-50 cursor-pointer"
+                    >
+                        {isLocalizing ? <Loader2 className="h-6 w-6 animate-spin mb-3 text-sky-400" /> : <div className="text-2xl mb-2">🌐</div>}
+                        <div className="font-black text-white">{isLocalizing ? 'جارِ التعريب...' : 'تعريب العناوين المنشورة'}</div>
+                        <div className="text-xs text-gray-400 mt-1">يشمل وظائف أصحاب العمل، وأصلهم محفوظ</div>
+                    </button>
                     <Link href="/admin/jobs" className="rounded-2xl p-4 bg-gray-900 border border-red-500/30 hover:border-red-400 transition-all">
                         <div className="text-2xl mb-2">🗂️</div>
                         <div className="font-black text-white">إدارة الوظائف والحذف</div>

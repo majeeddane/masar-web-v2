@@ -7,6 +7,7 @@ import { cleanDescription } from '@/lib/format';
 import { jobibaUrl } from '@/lib/jobiba';
 import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import JobDetail from './JobDetail';
+import { jobDisplayTitle } from '@/lib/title';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://masar-web-v2.vercel.app';
 export const dynamic = 'force-dynamic';
@@ -27,9 +28,9 @@ type Params = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const job = await getJob((await params).id);
     if (!job) return { title: 'الوظيفة غير متاحة', robots: { index: false, follow: true } };
-    const title = [job.title, job.company_name, job.city].filter(Boolean).join(' | ');
+    const title = [jobDisplayTitle(job), job.company_name, job.city].filter(Boolean).join(' | ');
     const text = stripContacts(cleanDescription(job.description)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    const description = `${job.title}${job.city ? ` في ${job.city}` : ''}. ${text}`.slice(0, 160).trim();
+    const description = `${jobDisplayTitle(job)}${job.city ? ` في ${job.city}` : ''}. ${text}`.slice(0, 160).trim();
     const url = `${SITE}/jobs/view/${job.id}`;
     return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
 }
@@ -45,7 +46,7 @@ function makePosting(job: NonNullable<Awaited<ReturnType<typeof getJob>>>) {
         desc.length < 100 || !Number.isFinite(posted) || posted > Date.now()) return null;
     const escape = (text: string) => text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
     return {
-        '@context': 'https://schema.org', '@type': 'JobPosting', title: job.title,
+        '@context': 'https://schema.org', '@type': 'JobPosting', title: jobDisplayTitle(job),
         description: `<p>${escape(desc).replace(/\n\n+/g, '</p><p>').replace(/\n/g, '<br>')}</p>`,
         datePosted: new Date(posted).toISOString(),
         ...(Number.isFinite(expiry) ? { validThrough: new Date(expiry).toISOString() } : {}),

@@ -1,6 +1,7 @@
 'use client';
 
 import { jobTypeAr, cleanDescription, jobSource } from '@/lib/format';
+import { jobDisplayTitle, jobOriginalTitle } from '@/lib/title';
 import JobibaCredit from '@/components/JobibaCredit';
 import PostedAt from '@/components/PostedAt';
 import { useEffect, useState } from 'react';
@@ -25,7 +26,7 @@ export default function JobDetail({ job }: { job: any }) {
         return () => abort.abort();
     }, [job.id, source?.url]);
 
-    const whatsappMessage = encodeURIComponent(`أهلاً، أنا مهتم بخصوص إعلان الوظيفة: (${job.title}) المنشور على منصة مسار.`);
+    const whatsappMessage = encodeURIComponent(`أهلاً، أنا مهتم بخصوص إعلان الوظيفة: (${jobDisplayTitle(job)}) المنشور على منصة مسار.`);
     const doReveal = async () => {
         if (reveal || revealing) return;
         setRevealing(true); setRevealError('');
@@ -57,12 +58,15 @@ export default function JobDetail({ job }: { job: any }) {
                                 </div>
                                 <div>
                                     <div className="flex flex-wrap items-center gap-2 mb-2">
-                                        <h1 className="text-xl sm:text-3xl font-black text-slate-900">{job.title}</h1>
+                                        <h1 className="text-xl sm:text-3xl font-black text-slate-900">{jobDisplayTitle(job)}</h1>
                                         <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full border border-emerald-200">
                                             {job.category || 'وظيفة معتمدة'}
                                         </span>
                                     </div>
                                     <p className="text-slate-500 text-sm mb-2"><PostedAt iso={job.source_posted_at || job.created_at} showPrefix /></p>
+                                    {jobOriginalTitle(job) && (
+                                        <p dir="ltr" className="text-slate-400 text-xs font-bold mb-2 text-right">{jobOriginalTitle(job)}</p>
+                                    )}
                                     <p className="text-[#115d9a] font-bold flex flex-wrap items-center gap-2 text-sm">
                                         <span>{job.company_name || job.company || job.profiles?.full_name || 'جهة معتمدة'}</span>
                                         <span className="text-slate-300">•</span>
@@ -91,7 +95,7 @@ export default function JobDetail({ job }: { job: any }) {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {job.user_id && has.chat ? (
-                                <Link href={`/messages?user_id=${job.user_id}&job_id=${job.id}&title=${encodeURIComponent(job.title)}&type=job`} className="flex items-center justify-center gap-3 bg-purple-50 text-purple-700 py-4 rounded-2xl font-black border border-purple-100 hover:bg-purple-100 transition-all shadow-sm">
+                                <Link href={`/messages?user_id=${job.user_id}&job_id=${job.id}&title=${encodeURIComponent(jobDisplayTitle(job))}&type=job`} className="flex items-center justify-center gap-3 bg-purple-50 text-purple-700 py-4 rounded-2xl font-black border border-purple-100 hover:bg-purple-100 transition-all shadow-sm">
                                     <MessageSquare className="w-6 h-6" /> محادثة عبر الموقع
                                 </Link>
                             ) : null}
@@ -138,7 +142,7 @@ export default function JobDetail({ job }: { job: any }) {
                                                 </a>
                                             )}
                                             {reveal.email && (
-                                                <a href={`mailto:${reveal.email}?subject=${encodeURIComponent('بخصوص وظيفة: ' + job.title)}`} className="flex items-center gap-3 rounded-2xl bg-white border border-slate-100 px-4 py-4 hover:bg-orange-50 sm:col-span-2">
+                                                <a href={`mailto:${reveal.email}?subject=${encodeURIComponent('بخصوص وظيفة: ' + jobDisplayTitle(job))}`} className="flex items-center gap-3 rounded-2xl bg-white border border-slate-100 px-4 py-4 hover:bg-orange-50 sm:col-span-2">
                                                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><Mail className="w-5 h-5" /></span>
                                                     <span className="text-right min-w-0"><span className="block text-xs font-bold text-slate-400">البريد الإلكتروني</span><span dir="ltr" className="block break-all text-base font-black text-slate-800">{reveal.email}</span></span>
                                                 </a>

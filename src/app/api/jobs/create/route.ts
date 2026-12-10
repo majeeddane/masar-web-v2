@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabaseServer';
+import { hasArabic, localizeJobTitle } from '@/lib/ai';
 
 export async function POST(request: Request) {
     try {
@@ -39,6 +40,15 @@ export async function POST(request: Request) {
         }
 
         const cleanTitle = title.trim();
+        // English employer titles get an Arabic display title (title_ar). The employer's own
+        // title is stored untouched; the daily title sweep retries if this fails.
+        let titleAr: string | null = null;
+        try {
+            if (!hasArabic(cleanTitle)) {
+                const ar = await localizeJobTitle(cleanTitle, { timeoutMs: 8000 });
+                if (ar && ar !== cleanTitle) titleAr = ar;
+            }
+        } catch { /* retry via the daily sweep */ }
         const cleanCompany = company.trim();
         const cleanCategory = category.trim();
         const cleanCity = city.trim();
@@ -53,6 +63,7 @@ export async function POST(request: Request) {
         // Tier 1: Standard Comprehensive Payload
         const tier1Payload: Record<string, any> = {
             title: cleanTitle,
+            ...(titleAr ? { title_ar: titleAr } : {}),
             company: cleanCompany,
             company_name: cleanCompany,
             category: cleanCategory,

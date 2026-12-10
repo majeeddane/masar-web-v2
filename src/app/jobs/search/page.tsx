@@ -7,6 +7,7 @@ import { cookies } from 'next/headers';
 import { SAUDI_CITIES, MASAR_JOB_CATEGORIES } from '@/lib/constants';
 import { formatDate } from '@/lib/format';
 import SaveJobButton from '@/components/SaveJobButton';
+import { jobDisplayTitle } from '@/lib/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'البحث عن وظائف | مسار' };
@@ -26,8 +27,8 @@ export default async function JobSearchPage({ searchParams }: { searchParams: Pr
     { cookies: { get: (n: string) => cookieStore.get(n)?.value } }
   );
 
-  let query = supabase.from('jobs').select('id,title,company_name,city,category,created_at,job_type,salary_range,application_link,source_posted_at').eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`);
-  if (q) query = query.or(`title.ilike.%${q}%,company_name.ilike.%${q}%,category.ilike.%${q}%`);
+  let query = supabase.from('jobs').select('id,title,title_ar,company_name,city,category,created_at,job_type,salary_range,application_link,source_posted_at').eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`);
+  if (q) query = query.or(`title.ilike.%${q}%,title_ar.ilike.%${q}%,company_name.ilike.%${q}%,category.ilike.%${q}%`);
   if (city && city !== 'الكل') query = query.eq('city', city);
   if (category && MASAR_JOB_CATEGORIES.includes(category)) query = query.eq('category', category);
   if (type && ['Full-time', 'Part-time', 'Contract', 'Remote', 'Freelance'].includes(type)) query = query.eq('job_type', type);
@@ -82,11 +83,11 @@ export default async function JobSearchPage({ searchParams }: { searchParams: Pr
           <div className="grid gap-4 md:grid-cols-2">
             {jobs.map((j: any) => (
               <div key={j.id} className="relative group rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition-all hover:border-[#115d9a] hover:shadow-lg">
-                <Link href={`/jobs/view/${j.id}`} aria-label={j.title} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
+                <Link href={`/jobs/view/${j.id}`} aria-label={jobDisplayTitle(j)} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
                 <div className="flex items-start gap-4">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#115d9a]"><Building2 className="h-6 w-6" /></span>
                   <div className="min-w-0 flex-1">
-                    <h2 className="font-black text-gray-900 group-hover:text-[#115d9a] line-clamp-2">{j.title}</h2>
+                    <h2 className="font-black text-gray-900 group-hover:text-[#115d9a] line-clamp-2">{jobDisplayTitle(j)}</h2>
                     <p className="mt-1 text-sm text-gray-500 line-clamp-1">{j.company_name}{j.city ? ` • ${j.city}` : ''}</p>
                 <div className="mb-2 empty:hidden"><JobibaCredit url={j.application_link} /></div>
                     <div className="mt-3 flex flex-wrap gap-2 text-xs">

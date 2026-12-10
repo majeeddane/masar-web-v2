@@ -9,6 +9,7 @@ import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowRight, MapPin, Clock, Loader2, Search, Building2, ChevronLeft, Plus, Briefcase, DollarSign, Phone, Mail, ExternalLink } from 'lucide-react';
+import { jobDisplayTitle } from '@/lib/title';
 
 const CATEGORY_EMOJI: { [key: string]: string } = {
     'برمجة': '💻', 'تصميم مواقع': '🌐', 'كمبيوتر وشبكات': '💻', 'تصميم': '🖌️',
@@ -70,7 +71,7 @@ export default function JobsCityFeedPage() {
 
     const filtered = jobs.filter(j => {
         const matchSearch = !search.trim() ||
-            (j.title && j.title.toLowerCase().includes(search.toLowerCase())) ||
+            ((j.title && j.title.toLowerCase().includes(search.toLowerCase())) || (j.title_ar && j.title_ar.toLowerCase().includes(search.toLowerCase()))) ||
             (j.company_name && j.company_name.toLowerCase().includes(search.toLowerCase()));
         const matchCat = !selectedCategory || j.category === selectedCategory;
         return matchSearch && matchCat;
@@ -162,7 +163,7 @@ export default function JobsCityFeedPage() {
                             <div key={job.id}
                                 className="relative group bg-white rounded-3xl p-6 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-blue-100 transition-all duration-400 flex flex-col"
                             >
-                <Link href={`/jobs/view/${job.id}`} aria-label={job.title} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
+                <Link href={`/jobs/view/${job.id}`} aria-label={jobDisplayTitle(job)} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
                                 {/* Company & Date */}
                                 <div className="flex items-center gap-3 mb-4">
                                     <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-2xl flex-shrink-0">
@@ -186,7 +187,7 @@ export default function JobsCityFeedPage() {
 
                                 {/* Title */}
                                 <h3 className="text-lg font-black text-slate-800 mb-3 line-clamp-2 leading-snug group-hover:text-[#115d9a] transition-colors">
-                                    {job.title}
+                                    {jobDisplayTitle(job)}
                                 </h3>
 
                                 {/* Tags */}

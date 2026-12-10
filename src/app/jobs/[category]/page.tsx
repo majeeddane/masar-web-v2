@@ -12,6 +12,7 @@ import {
     ArrowRight, MapPin, Clock, Loader2, Search, Building2, ChevronLeft, Plus
 } from 'lucide-react';
 import { SAUDI_CITIES } from '@/lib/constants';
+import { jobDisplayTitle } from '@/lib/title';
 
 export default function JobCategoryFeed() {
     const params = useParams();
@@ -46,7 +47,7 @@ export default function JobCategoryFeed() {
                     const target = categoryName.trim().toLowerCase();
                     const matched = data.filter(job => {
                         const jCat = (job.category || '').trim().toLowerCase();
-                        const jTitle = (job.title || '').trim().toLowerCase();
+                        const jTitle = (jobDisplayTitle(job) || '').trim().toLowerCase();
                         return jCat.includes(target) || target.includes(jCat) || jTitle.includes(target);
                     });
                     setJobs(matched);
@@ -63,7 +64,7 @@ export default function JobCategoryFeed() {
 
     const filteredJobs = jobs.filter(job => {
         const matchesSearch = !search.trim() ||
-            (job.title && job.title.toLowerCase().includes(search.toLowerCase())) ||
+            ((job.title && job.title.toLowerCase().includes(search.toLowerCase())) || (job.title_ar && job.title_ar.toLowerCase().includes(search.toLowerCase()))) ||
             (job.company && job.company.toLowerCase().includes(search.toLowerCase())) ||
             (job.company_name && job.company_name.toLowerCase().includes(search.toLowerCase()));
         const matchesCity = !selectedCity || selectedCity === 'الكل' || job.city === selectedCity || (job.location && job.location.includes(selectedCity)) || (job.city && job.city.includes(selectedCity));
@@ -149,7 +150,7 @@ export default function JobCategoryFeed() {
                             <div key={job.id}
                                 className="relative group bg-white rounded-[2.5rem] p-7 border border-slate-100 shadow-sm hover:shadow-2xl hover:border-blue-100 transition-all duration-500 flex flex-col h-full animate-in fade-in zoom-in-95"
                             >
-                <Link href={`/jobs/view/${job.id}`} aria-label={job.title} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
+                <Link href={`/jobs/view/${job.id}`} aria-label={jobDisplayTitle(job)} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
                                 <div className="flex items-center gap-4 mb-6">
                                     <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 overflow-hidden flex items-center justify-center text-[#115d9a]">
                                         <Building2 className="w-7 h-7" />
@@ -163,7 +164,7 @@ export default function JobCategoryFeed() {
                                         </span>
                                     </div>
                                 </div>
-                                <h3 className="text-xl font-black text-slate-800 mb-4 line-clamp-2 leading-snug">{job.title}</h3>
+                                <h3 className="text-xl font-black text-slate-800 mb-4 line-clamp-2 leading-snug">{jobDisplayTitle(job)}</h3>
                 <div className="mb-2 empty:hidden"><JobibaCredit url={job.application_link} /></div>
                                 <div className="pt-5 border-t border-slate-50 flex items-center justify-between mt-auto">
                                     <span className="flex items-center gap-1.5 bg-blue-50 text-[#115d9a] px-3 py-1.5 rounded-xl text-xs font-black"><MapPin className="w-3.5 h-3.5" /> {job.city || job.location}</span>

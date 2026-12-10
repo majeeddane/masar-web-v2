@@ -13,6 +13,7 @@ import {
 import { SAUDI_CITIES } from '@/lib/constants';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { jobDisplayTitle } from '@/lib/title';
 
 export default async function LandingPage() {
   const cookieStore = await cookies();
@@ -148,7 +149,7 @@ export default async function LandingPage() {
           {jobsShown.length > 0 ? (
             jobsShown.map((job) => (
               <div  key={job.id} className="relative group bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:border-blue-100 transition-all duration-300 block">
-                <Link href={`/jobs/view/${job.id}`} aria-label={job.title} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
+                <Link href={`/jobs/view/${job.id}`} aria-label={jobDisplayTitle(job)} className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#115d9a]" />
                 <div className="flex items-start justify-between mb-4">
                   <div className="bg-blue-50 w-12 h-12 rounded-xl flex items-center justify-center text-[#115d9a] font-bold text-lg group-hover:bg-[#115d9a] group-hover:text-white transition-colors">
                     {job.company?.[0] || 'م'}
@@ -158,7 +159,7 @@ export default async function LandingPage() {
                   </span>
                 </div>
                 <h3 className="font-bold text-lg text-gray-900 mb-2 group-hover:text-[#115d9a] transition-colors line-clamp-1">
-                  {job.title}
+                  {jobDisplayTitle(job)}
                 </h3>
                 <p className="text-gray-500 text-sm mb-4 line-clamp-1">{job.company} • {job.city}</p>
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Loader2, Inbox, CheckCircle2, Trash2, Save, Phone, Mail, Globe, ArrowRight, ChevronDown, Sparkles } from 'lucide-react';
 
 type Draft = {
-    id: string; title: string; company_name: string; category: string; city: string; job_type: string; description: string;
+    id: string; title: string; title_original?: string | null; company_name: string; category: string; city: string; job_type: string; description: string;
     contact_phone: string | null; contact_email: string | null; link: string; jobiba?: boolean; hasContact: boolean; created_at: string;
 };
 const input = 'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-[#115d9a]';
@@ -33,10 +33,10 @@ export default function DraftsPage() {
     }, []);
     useEffect(() => { load(); }, [load]);
 
-    const call = async (payload: any, label: string) => {
+    const call = async (payload: any, label: string, url = '/api/admin/drafts') => {
         setBusy(label); setErr(''); setMsg('');
         try {
-            const r = await fetch('/api/admin/drafts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             const d = await r.json();
             if (!r.ok) throw new Error(d.error || 'فشل');
             return d;
@@ -64,6 +64,19 @@ export default function DraftsPage() {
         const res = await call({ action: 'reject', id: d.id }, 'rej' + d.id);
         if (res) { setMsg('تم حذف المسودة.'); await load(); }
     };
+    const localizeDrafts = async () => {
+        let total = 0, failed = 0;
+        for (let i = 0; i < 15; i++) {
+            const res = await call({ scope: 'drafts' }, 'localize', '/api/admin/localize-titles');
+            if (!res) return;
+            total += res.localized || 0;
+            failed = res.failed || 0;
+            if (!res.remaining) break;
+        }
+        if (total) setMsg(`تم تعريب ${total} عنوان. راجعها ثم انشر.${failed ? ` تعذر ${failed}، اضغط الزر مرة أخرى.` : ''}`);
+        else setMsg(failed ? `تعذر تعريب ${failed} عنواناً. تحقق من مفتاح Gemini ثم أعد المحاولة.` : 'كل العناوين عربية أصلاً.');
+        await load();
+    };
     const publishAll = async () => {
         const res = await call({ action: 'publishAll' }, 'all');
         setConfirmAll(false);
@@ -71,6 +84,7 @@ export default function DraftsPage() {
     };
 
     const ready = drafts.filter(d => d.hasContact).length;
+    const latinCount = drafts.filter(d => d.title && !/[\u0600-\u06FF]/.test(d.title)).length;
 
     return (
         <div className="min-h-screen bg-slate-50 px-4 py-8" dir="rtl">
@@ -96,6 +110,9 @@ export default function DraftsPage() {
                             </div>
                         )}
                         <button onClick={load} disabled={loading} className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50">تحديث</button>
+                        <button onClick={localizeDrafts} disabled={!!busy || latinCount === 0} title={latinCount ? `${latinCount} عنوان إنجليزي` : 'كل العناوين عربية'} className="inline-flex items-center gap-2 rounded-xl border border-[#115d9a]/30 bg-white px-4 py-3 text-sm font-black text-[#115d9a] hover:bg-slate-50 disabled:opacity-50">
+                            {busy === 'localize' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} تعريب العناوين ({latinCount})
+                        </button>
                     </div>
                     {err && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{err}</p>}
                     {msg && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{msg}</p>}
@@ -114,6 +131,7 @@ export default function DraftsPage() {
                                     <button onClick={() => setOpen(isOpen ? null : d.id)} className="flex w-full items-center justify-between gap-3 p-5 text-right">
                                         <div className="min-w-0">
                                             <p className="truncate text-base font-black text-slate-900">{d.title}</p>
+                                            {d.title_original && d.title_original !== d.title && <p dir="ltr" className="mt-0.5 truncate text-right text-xs font-bold text-slate-400">{d.title_original}</p>}
                                             <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
                                                 <span>{d.company_name}</span><span className="text-slate-300">•</span><span>{d.city}</span>
                                                 <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700">{d.category}</span>

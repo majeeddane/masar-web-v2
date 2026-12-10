@@ -6,6 +6,7 @@ import { Bookmark, Building2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { formatDate } from '@/lib/format';
 import SaveJobButton, { readSaved } from '@/components/SaveJobButton';
+import { jobDisplayTitle } from '@/lib/title';
 
 export default function SavedJobsPage() {
     const [jobs, setJobs] = useState<any[]>([]);
@@ -13,7 +14,7 @@ export default function SavedJobsPage() {
     const load = async () => {
         const ids = readSaved();
         if (!ids.length) { setJobs([]); setLoading(false); return; }
-        const { data } = await supabase.from('jobs').select('id,title,company_name,city,category,created_at,source_posted_at,application_link').in('id', ids).eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`);
+        const { data } = await supabase.from('jobs').select('id,title,title_ar,company_name,city,category,created_at,source_posted_at,application_link').in('id', ids).eq('is_active', true).or(`source_expires_at.is.null,source_expires_at.gt.${new Date().toISOString()}`);
         const map = new Map((data || []).map((j: any) => [j.id, j]));
         setJobs(ids.map((i) => map.get(i)).filter(Boolean) as any[]);
         setLoading(false);
@@ -28,11 +29,11 @@ export default function SavedJobsPage() {
                     <div className="grid gap-4 md:grid-cols-2">
                         {jobs.map((j) => (
                             <div key={j.id} className="relative rounded-2xl border border-gray-100 bg-white p-5 shadow-sm hover:border-[#115d9a] hover:shadow-lg transition-all">
-                                <Link href={`/jobs/view/${j.id}`} className="absolute inset-0 z-0" aria-label={j.title} />
+                                <Link href={`/jobs/view/${j.id}`} className="absolute inset-0 z-0" aria-label={jobDisplayTitle(j)} />
                                 <div className="flex items-start gap-4">
                                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#115d9a]"><Building2 className="h-6 w-6" /></span>
                                     <div className="min-w-0 flex-1">
-                                        <h2 className="font-black text-gray-900 line-clamp-2">{j.title}</h2>
+                                        <h2 className="font-black text-gray-900 line-clamp-2">{jobDisplayTitle(j)}</h2>
                                         <p className="mt-1 text-sm text-gray-500">{j.company_name}{j.city ? ` • ${j.city}` : ''}</p>
                                         <p className="mt-2 text-xs text-gray-400">{formatDate(j.source_posted_at || j.created_at)}</p>
                                         <JobibaCredit url={j.application_link} />

@@ -1,5 +1,6 @@
 'use client';
 import PostedAt from '@/components/PostedAt';
+import { jobDisplayTitle } from '@/lib/title';
 import { formatDate } from '@/lib/format';
 
 import Link from 'next/link';
@@ -29,7 +30,7 @@ export default function JobCard({ job }: { job: Job }) {
     return (
         <>
             <div className="block group relative bg-white p-6 rounded-2xl border border-gray-100 hover:border-blue-300 hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                <Link href={`/jobs/view/${job.id}`} aria-label={job.title} className="absolute inset-0 z-0" />
+                <Link href={`/jobs/view/${job.id}`} aria-label={jobDisplayTitle(job)} className="absolute inset-0 z-0" />
 
                 <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2"><JobibaCredit url={job.application_link} /><SaveJobButton jobId={job.id} /></div>
                 {isNew && (
@@ -45,7 +46,7 @@ export default function JobCard({ job }: { job: Job }) {
                                 <Briefcase className="w-6 h-6" strokeWidth={1.5} />
                             </div>
                             <div>
-                                <h3 className="text-xl font-bold text-slate-800 group-hover:text-blue-700 transition-colors line-clamp-1">{job.title}</h3>
+                                <h3 className="text-xl font-bold text-slate-800 group-hover:text-blue-700 transition-colors line-clamp-1">{jobDisplayTitle(job)}</h3>
                                 <div className="flex items-center gap-2 text-sm text-slate-500 mt-1">
                                     <span className="flex items-center gap-1"><Building2 className="w-3 h-3" strokeWidth={1.5} /> {job.company_name || 'مؤسسة توظيف'}</span>
                                 </div>
