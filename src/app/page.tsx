@@ -1,3 +1,4 @@
+import PostedAt from '@/components/PostedAt';
 import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import { formatDate, formatSalary, isSaudiOrRemote, postCategoryAr, isTestPost } from '@/lib/format';
 import Link from 'next/link';
@@ -151,7 +152,7 @@ export default async function LandingPage() {
                     {job.company?.[0] || 'م'}
                   </div>
                   <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-md font-medium">
-                    {formatDate(job.created_at)}
+                    <PostedAt iso={job.created_at} />
                   </span>
                 </div>
                 <h3 className="font-bold text-lg text-gray-900 mb-2 group-hover:text-[#115d9a] transition-colors line-clamp-1">

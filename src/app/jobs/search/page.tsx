@@ -1,3 +1,4 @@
+import PostedAt from '@/components/PostedAt';
 import Link from 'next/link';
 import { Search, MapPin, Briefcase, Building2, Plus } from 'lucide-react';
 import { createServerClient } from '@supabase/ssr';
@@ -87,7 +88,7 @@ export default async function JobSearchPage({ searchParams }: { searchParams: Pr
                     <p className="mt-1 text-sm text-gray-500 line-clamp-1">{j.company_name}{j.city ? ` • ${j.city}` : ''}</p>
                     <div className="mt-3 flex flex-wrap gap-2 text-xs">
                       {j.category && <span className="rounded-lg bg-blue-50 px-2 py-1 font-bold text-[#115d9a]">{j.category}</span>}
-                      <span className="rounded-lg bg-gray-100 px-2 py-1 text-gray-600">{formatDate(j.created_at)}</span>
+                      <span className="rounded-lg bg-gray-100 px-2 py-1 text-gray-600"><PostedAt iso={j.created_at} /></span>
                       {jobSource(j.application_link) && <span className="rounded-lg bg-emerald-50 px-2 py-1 font-bold text-emerald-700">المصدر: Jobiba</span>}
                     </div>
                   </div>

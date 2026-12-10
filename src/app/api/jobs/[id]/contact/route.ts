@@ -30,7 +30,7 @@ async function load(id: string) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
     const sb = db();
     if (!sb) return null;
-    const { data } = await sb.from('jobs').select('is_active, phone, phone_number, contact_phone, email, contact_email, application_link').eq('id', id).maybeSingle();
+    const { data } = await sb.from('jobs').select('is_active, user_id, phone, phone_number, contact_phone, email, contact_email, application_link').eq('id', id).maybeSingle();
     if (!data || data.is_active === false) return null;
     const phone = (data.contact_phone || data.phone_number || data.phone || '').toString().trim() || null;
     const email = (data.contact_email || data.email || '').toString().trim() || null;
@@ -38,13 +38,21 @@ async function load(id: string) {
     const raw = (data.application_link || '').toString().trim();
     let link: string | null = null;
     try { const u = new URL(raw); if (/^https?:$/.test(u.protocol) && !/(^|\.)jobiba\.com$/i.test(u.hostname)) link = raw; } catch {}
-    return { phone, email, link };
+    // Site chat only for jobs posted by a real user (employer/individual). Never for AI pull, paste intake or admin-posted jobs.
+    let chat = false;
+    const uid = (data.user_id || '').toString();
+    const imported = /^src:\/\//.test(raw) || /jobiba\.com/i.test(raw);
+    if (uid && !imported && uid !== 'cf649393-bdd3-49e0-b1ca-e83452ce92fa') {
+        const { data: prof } = await sb.from('profiles').select('id, is_admin').eq('id', uid).maybeSingle();
+        chat = !!prof && prof.is_admin !== true;
+    }
+    return { phone, email, link, chat };
 }
 
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
     const { id } = await ctx.params;
     const c = await load(id);
-    return NextResponse.json({ phone: !!c?.phone, email: !!c?.email, link: !!c?.link }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ phone: !!c?.phone, email: !!c?.email, link: !!c?.link, chat: !!c?.chat }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {

@@ -1,4 +1,5 @@
 'use client';
+import PostedAt from '@/components/PostedAt';
 import { formatDate } from '@/lib/format';
 
 import Link from 'next/link';
@@ -65,7 +66,7 @@ export default function JobCard({ job }: { job: Job }) {
                     <div className="flex items-center justify-between text-sm text-slate-400 pt-4 border-t border-gray-50">
                         <div className="flex gap-4">
                             <span className="flex items-center gap-1"><MapPin className="w-4 h-4" strokeWidth={1.5} /> {job.city || 'غير محدد'}</span>
-                            <span className="flex items-center gap-1"><Clock className="w-4 h-4" strokeWidth={1.5} /> {formatDate(job.created_at)}</span>
+                            <span className="flex items-center gap-1"><Clock className="w-4 h-4" strokeWidth={1.5} /> <PostedAt iso={job.created_at} className="text-xs" /></span>
                         </div>
                     </div>
                 </div>

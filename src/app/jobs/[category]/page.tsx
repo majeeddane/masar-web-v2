@@ -1,4 +1,5 @@
 'use client';
+import PostedAt from '@/components/PostedAt';
 import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import { formatDate } from '@/lib/format';
 
@@ -158,7 +159,7 @@ export default function JobCategoryFeed() {
                                             {job.company || job.company_name || 'جهة غير محددة'}
                                         </span>
                                         <span className="text-[11px] text-slate-400 font-bold flex items-center gap-1 mt-0.5">
-                                            <Clock className="w-3.5 h-3.5" /> {formatDate(job.created_at)}
+                                            <Clock className="w-3.5 h-3.5" /> <PostedAt iso={job.created_at} />
                                         </span>
                                     </div>
                                 </div>

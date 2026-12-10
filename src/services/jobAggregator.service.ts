@@ -29,6 +29,8 @@ export interface SyncReport {
     errors: string[];
     skippedNoContact: number;
     skippedNotRewritten: number;
+    skippedOld: number;
+    expiredDrafts: number;
     reconcile?: { closed: number; reopened: number; skipped?: string };
 }
 
@@ -90,6 +92,7 @@ export class JobAggregatorService {
                         category: j.category || '',
                         job_type: j.employment_type || 'Full-time',
                         source_name: 'Jobiba',
+                        postedAt: j.date_posted || '',
                     });
                 }
                 next = data.next_url || null;
@@ -122,6 +125,8 @@ export class JobAggregatorService {
                 for (const it of items) {
                     const title = decode((it.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '').trim();
                     const guid = (it.match(/\?p=(\d+)/) || [])[1];
+                    const pub = (it.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || '';
+                    const pubMs = Date.parse(pub.trim());
                     const html = decode((it.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/) || [])[1] || '');
                     if (!title || !guid || !html) continue;
                     out.push({
@@ -132,6 +137,7 @@ export class JobAggregatorService {
                         location: '',
                         job_type: 'Full-time',
                         source_name: 'mshatly',
+                        postedAt: isNaN(pubMs) ? '' : new Date(pubMs).toISOString(),
                         factsOnly: true,
                     });
                 }
@@ -250,6 +256,8 @@ export class JobAggregatorService {
             failed: 0,
             skippedNoContact: 0,
             skippedNotRewritten: 0,
+            skippedOld: 0,
+            expiredDrafts: 0,
             insertedJobs: [],
             errors: []
         };
@@ -289,6 +297,20 @@ export class JobAggregatorService {
         }
 
         report.totalFetched = rawJobsList.length;
+
+        // Freshness rule: only ads posted within the last MAX_JOB_AGE_DAYS (default 4). No date = skipped.
+        const maxAgeDays = Math.max(1, parseInt(process.env.MAX_JOB_AGE_DAYS || '4', 10) || 4);
+        const cutoffMs = Date.now() - maxAgeDays * 86_400_000;
+        for (let i = rawJobsList.length - 1; i >= 0; i--) {
+            const t = Date.parse(rawJobsList[i].postedAt || '');
+            if (isNaN(t) || t < cutoffMs) { rawJobsList.splice(i, 1); report.skippedOld++; }
+        }
+        // Auto-expire unpublished drafts older than the same window (hidden tombstone, so they are not re-pulled).
+        try {
+            const { data: exp } = await getAdminSupabase().from('jobs').update({ type: 'rejected' })
+                .eq('type', 'draft').eq('is_active', false).lt('created_at', new Date(cutoffMs).toISOString()).select('id');
+            report.expiredDrafts = exp?.length || 0;
+        } catch (e: any) { report.errors.push(`انتهاء المسودات: ${e?.message || e}`); }
 
 
         // فلترة التكرار

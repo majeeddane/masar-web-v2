@@ -1,6 +1,7 @@
 'use client';
 
 import { jobTypeAr, cleanDescription, jobSource } from '@/lib/format';
+import PostedAt from '@/components/PostedAt';
 import { useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import { useParams, useRouter } from 'next/navigation';
@@ -16,7 +17,7 @@ export default function JobDetailsPage() {
     const router = useRouter();
     const [job, setJob] = useState<any>(null);
     const [loading, setLoading] = useState(true);
-    const [has, setHas] = useState<{ phone: boolean; email: boolean; link: boolean }>({ phone: false, email: false, link: false });
+    const [has, setHas] = useState<{ phone: boolean; email: boolean; link: boolean; chat: boolean }>({ phone: false, email: false, link: false, chat: false });
     const [reveal, setReveal] = useState<{ phone: string | null; email: string | null; link: string | null; whatsapp: string | null } | null>(null);
     const [revealing, setRevealing] = useState(false);
     const [revealError, setRevealError] = useState('');
@@ -40,7 +41,7 @@ export default function JobDetailsPage() {
         };
         if (params.id) {
             fetchJob();
-            fetch(`/api/jobs/${params.id}/contact`, { cache: 'no-store' }).then(r => r.json()).then(d => setHas({ phone: !!d.phone, email: !!d.email, link: !!d.link })).catch(() => {});
+            fetch(`/api/jobs/${params.id}/contact`, { cache: 'no-store' }).then(r => r.json()).then(d => setHas({ phone: !!d.phone, email: !!d.email, link: !!d.link, chat: !!d.chat })).catch(() => {});
         }
     }, [params.id, supabase]);
 
@@ -90,6 +91,7 @@ export default function JobDetailsPage() {
                                             {job.category || 'وظيفة معتمدة'}
                                         </span>
                                     </div>
+                                    <p className="text-slate-500 text-sm mb-2"><PostedAt iso={job.created_at} showPrefix /></p>
                                     <p className="text-[#115d9a] font-bold flex flex-wrap items-center gap-2 text-sm">
                                         <span>{job.company_name || job.company || job.profiles?.full_name || 'جهة معتمدة'}</span>
                                         <span className="text-slate-300">•</span>
@@ -117,7 +119,7 @@ export default function JobDetailsPage() {
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {job.user_id ? (
+                            {job.user_id && has.chat ? (
                                 <Link href={`/messages?user_id=${job.user_id}&job_id=${job.id}&title=${encodeURIComponent(job.title)}&type=job`} className="flex items-center justify-center gap-3 bg-purple-50 text-purple-700 py-4 rounded-2xl font-black border border-purple-100 hover:bg-purple-100 transition-all shadow-sm">
                                     <MessageSquare className="w-6 h-6" /> محادثة عبر الموقع
                                 </Link>

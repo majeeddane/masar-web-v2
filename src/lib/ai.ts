@@ -37,6 +37,8 @@ export interface RawJobInput {
     source_name?: string;
     /** third-party text: never copy sentences. The AI rewrites in its own words; without AI only facts (title/company/city) are published. */
     factsOnly?: boolean;
+    /** ISO date the ad was posted at the source; ads without it (or older than MAX_JOB_AGE_DAYS) are skipped. */
+    postedAt?: string;
 }
 
 export interface ProcessedRealJob {
@@ -270,12 +272,22 @@ ${text}
 {"title":"مسمى عربي واضح ومختصر (يمكن إبقاء المسمى الإنجليزي بين قوسين)","category":"من القائمة","job_type":"دوام كامل | دوام جزئي | عن بعد | عقد","experience_level":"مبتدئ / حديث التخرج | متوسط الخبرة | خبير / متقدم | مدير / قائد فريق","company":"اسم الجهة المعلنة كما ورد في النص أو فارغ","city":"مدينة سعودية من النص أو فارغ","summary":"جملتان إلى أربع","duties":["..."],"requirements":["..."],"benefits":["..."]}`;
 
     try {
-        const call = getAIModel().generateContent(prompt);
-        const result: any = await Promise.race([
-            call,
-            new Promise((_, rej) => setTimeout(() => rej(new Error('AI timeout')), opts.timeoutMs ?? 15000)),
-        ]);
-        const parsed = JSON.parse(result.response.text());
+        // one retry: transient Gemini errors (429/503/timeout/bad JSON) were dropping rewrites
+        const attempt = async () => {
+            const call = getAIModel().generateContent(prompt);
+            const result: any = await Promise.race([
+                call,
+                new Promise((_, rej) => setTimeout(() => rej(new Error('AI timeout')), opts.timeoutMs ?? 15000)),
+            ]);
+            const raw = String(result.response.text()).replace(/^```(?:json)?\s*|\s*```$/g, '').trim();
+            return JSON.parse(raw);
+        };
+        let parsed: any;
+        try { parsed = await attempt(); } catch (e1: any) {
+            console.warn(`AI first attempt failed for "${rawJob.title}": ${e1?.message || e1}`);
+            await new Promise(r => setTimeout(r, 1500));
+            parsed = await attempt();
+        }
         const category = (MASAR_JOB_CATEGORIES as readonly string[]).includes(parsed.category) ? parsed.category : keywordCategory(rawJob.title, rawJob.category || '');
         const duties = strList(parsed.duties, 8, 220), reqs = strList(parsed.requirements, 8, 220), benefits = strList(parsed.benefits, 6, 160);
         const summary = stripUnsafe(parsed.summary, 600);

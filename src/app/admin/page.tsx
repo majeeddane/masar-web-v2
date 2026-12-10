@@ -95,7 +95,7 @@ export default function AdminDashboard() {
         try {
             // Stats (Approximate counts for speed)
             const { count: usersCount } = await supabase.from('profiles').select('*', { count: 'exact', head: true });
-            const { count: jobsCount } = await supabase.from('jobs').select('*', { count: 'exact', head: true });
+            const { count: jobsCount } = await supabase.from('jobs').select('*', { count: 'exact', head: true }).eq('is_active', true);
             const { count: appsCount } = await supabase.from('applications').select('*', { count: 'exact', head: true });
             const { count: seekersCount } = await supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('is_looking_for_work', true);
             const { count: postsCount } = await supabase.from('posts').select('*', { count: 'exact', head: true });
@@ -480,6 +480,14 @@ export default function AdminDashboard() {
                         <p className="text-gray-400 mt-1">التحكم الكامل في منصة مسار</p>
                     </div>
                     <div className="flex items-center gap-2">
+                    <button
+                        onClick={handleTriggerSync}
+                        disabled={isSyncing || isPurging}
+                        className="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                    >
+                        {isSyncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                        {isSyncing ? 'جارِ السحب...' : 'سحب الوظائف الآن'}
+                    </button>
                     <Link href="/admin/drafts" className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2">
                         📥 مسودات الوظائف (مراجعة ونشر)
                     </Link>
@@ -759,6 +767,10 @@ export default function AdminDashboard() {
                                             <div className="bg-black/30 p-2.5 rounded-lg border border-emerald-500/20">
                                                 <div className="text-gray-400">تخطيناها (بدون رقم أو إيميل):</div>
                                                 <div className="text-base font-bold text-orange-400 mt-1">{syncReport.skippedNoContact ?? 0}</div>
+                                            </div>
+                                            <div className="bg-black/30 p-2.5 rounded-lg border border-emerald-500/20">
+                                                <div className="text-gray-400">تخطيناها (أقدم من 4 أيام أو بدون تاريخ):</div>
+                                                <div className="text-base font-bold text-orange-400 mt-1">{syncReport.skippedOld ?? 0}</div>
                                             </div>
                                             {(syncReport.skippedNotRewritten ?? 0) > 0 && (
                                             <div className="bg-black/30 p-2.5 rounded-lg border border-emerald-500/20">

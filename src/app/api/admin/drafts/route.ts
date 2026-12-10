@@ -24,6 +24,9 @@ const hasContact = (r: any) => !!(r.contact_phone || r.contact_email || publicLi
 export async function GET() {
     if (!(await isAdminRequest())) return NextResponse.json({ error: 'غير مصرح. سجل دخول الأدمن أولاً.' }, { status: 401 });
     try {
+        // auto-expire drafts older than MAX_JOB_AGE_DAYS (default 4); hidden tombstone so they are not re-pulled
+        const days = Math.max(1, parseInt(process.env.MAX_JOB_AGE_DAYS || '4', 10) || 4);
+        await db().from('jobs').update({ type: 'rejected' }).eq('type', 'draft').eq('is_active', false).lt('created_at', new Date(Date.now() - days * 86_400_000).toISOString());
         const { data, error } = await db().from('jobs').select(COLS).eq('type', 'draft').eq('is_active', false).order('created_at', { ascending: false }).limit(300);
         if (error) throw error;
         const drafts = (data || []).map((r: any) => ({ ...r, link: publicLink(r.application_link), application_link: undefined, hasContact: hasContact(r) }));
@@ -83,7 +86,7 @@ export async function POST(req: NextRequest) {
             let published = 0;
             for (let i = 0; i < ok.length; i += 50) {
                 const ids = ok.slice(i, i + 50).map((r: any) => r.id);
-                const { data: done, error: e } = await sb.from('jobs').update({ type: 'Full-time', is_active: true }).in('id', ids).eq('type', 'draft').select('id');
+                const { data: done, error: e } = await sb.from('jobs').update({ type: 'Full-time', is_active: true, created_at: new Date().toISOString() }).in('id', ids).eq('type', 'draft').select('id');
                 if (e) throw e;
                 published += done?.length || 0;
             }
