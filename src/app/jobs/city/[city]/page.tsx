@@ -1,4 +1,5 @@
 'use client';
+import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import { formatDate } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
@@ -40,7 +41,7 @@ export default function JobsCityFeedPage() {
             try {
                 const { data } = await supabase
                     .from('jobs')
-                    .select('*')
+                    .select(PUBLIC_JOB_COLUMNS)
                     .eq('is_active', true)
                     .order('created_at', { ascending: false });
 
@@ -206,22 +207,9 @@ export default function JobsCityFeedPage() {
                                     )}
                                 </div>
 
-                                {/* Contact Row */}
+                                {/* Contact Row: contacts are shown only on the job page after a click */}
                                 <div className="mt-auto pt-4 border-t border-slate-50 flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                        {(job.phone || job.phone_number) && (
-                                            <span className="flex items-center gap-1 text-xs text-slate-500 font-bold">
-                                                <Phone className="w-3.5 h-3.5 text-[#115d9a]" />
-                                                {job.phone || job.phone_number}
-                                            </span>
-                                        )}
-                                        {(job.email || job.contact_email) && !job.phone && !job.phone_number && (
-                                            <span className="flex items-center gap-1 text-xs text-slate-500 font-bold truncate max-w-[150px]">
-                                                <Mail className="w-3.5 h-3.5 text-[#115d9a] flex-shrink-0" />
-                                                <span className="truncate">{job.email || job.contact_email}</span>
-                                            </span>
-                                        )}
-                                    </div>
+                                    <div className="flex items-center gap-2" />
                                     <div className="flex items-center gap-1.5 text-[#115d9a] font-black text-xs">
                                         <span>تفاصيل</span>
                                         <ChevronLeft className="w-4 h-4" />

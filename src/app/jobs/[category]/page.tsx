@@ -1,4 +1,5 @@
 'use client';
+import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import { formatDate } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
@@ -31,7 +32,7 @@ export default function JobCategoryFeed() {
             try {
                 const { data, error } = await supabase
                     .from('jobs')
-                    .select('*')
+                    .select(PUBLIC_JOB_COLUMNS)
                     .eq('is_active', true)
                     .order('created_at', { ascending: false });
 

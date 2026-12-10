@@ -1,4 +1,5 @@
 
+import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import { createClient } from '@/lib/supabaseServer';
 
 // unstable_cache removed to avoid "cookies() inside unstable_cache" error on Vercel
@@ -8,7 +9,7 @@ export const getJobs = async (filters?: { q?: string; city?: string; type?: stri
     const supabase = await createClient();
     let query = supabase
         .from('jobs')
-        .select('*')
+        .select(PUBLIC_JOB_COLUMNS)
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
@@ -42,7 +43,7 @@ export const getJobBySlug = async (slug: string) => {
     const supabase = await createClient();
     const { data, error } = await supabase
         .from('jobs')
-        .select('*')
+        .select(PUBLIC_JOB_COLUMNS)
         .eq('seo_url', slug)
         .single();
 

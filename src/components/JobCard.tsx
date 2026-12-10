@@ -1,12 +1,8 @@
 'use client';
 import { formatDate } from '@/lib/format';
 
-import { getSupabaseBrowserClient } from '@/lib/supabaseClient';
 import Link from 'next/link';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { MapPin, Clock, Building2, Briefcase } from 'lucide-react';
-import ContactModal from './ContactModal';
 import { jobSource } from '@/lib/format';
 import SaveJobButton from './SaveJobButton';
 
@@ -28,25 +24,6 @@ interface Job {
 
 export default function JobCard({ job }: { job: Job }) {
     const isNew = (new Date().getTime() - new Date(job.created_at).getTime()) < (3 * 24 * 60 * 60 * 1000); // 3 days
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const router = useRouter();
-
-    const handleContactClick = async (e: React.MouseEvent) => {
-        e.preventDefault(); // Stop navigation if inside Link
-        e.stopPropagation();
-
-        const supabase = getSupabaseBrowserClient();
-
-        const { data: { session } } = await supabase.auth.getSession();
-
-        if (!session) {
-            router.push('/login?next=' + encodeURIComponent(window.location.pathname));
-            return;
-        }
-
-        setIsModalOpen(true);
-    };
-
     return (
         <>
             <div className="block group relative bg-white p-6 rounded-2xl border border-gray-100 hover:border-blue-300 hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
@@ -95,21 +72,14 @@ export default function JobCard({ job }: { job: Job }) {
 
                 {/* Contact Button Area - High Z-Index to be clickable */}
                 <div className="mt-4 pt-2 relative z-20 flex justify-end">
-                    <button
-                        onClick={handleContactClick}
+                    <Link
+                        href={`/jobs/view/${job.id}`}
                         className="bg-[#115d9a] text-white px-6 py-2 rounded-xl font-bold text-sm shadow-lg shadow-blue-100 hover:bg-[#0e4d82] transition-all"
                     >
-                        تواصل / تقديم
-                    </button>
+                        عرض الوظيفة والتواصل
+                    </Link>
                 </div>
             </div>
-
-            <ContactModal
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-                phone={job.phone}
-                email={job.email}
-            />
         </>
     );
 }

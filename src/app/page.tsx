@@ -1,3 +1,4 @@
+import { PUBLIC_JOB_COLUMNS } from '@/lib/jobColumns';
 import { formatDate, formatSalary, isSaudiOrRemote, postCategoryAr, isTestPost } from '@/lib/format';
 import Link from 'next/link';
 import {
@@ -26,14 +27,14 @@ export default async function LandingPage() {
   );
 
   // 1. Fetch Stats
-  const { count: jobsCount } = await supabase.from('jobs').select('*', { count: 'exact', head: true }).eq('is_active', true);
+  const { count: jobsCount } = await supabase.from('jobs').select('id', { count: 'exact', head: true }).eq('is_active', true);
   const { count: companiesCount } = await supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'employer');
   const { count: seekersCount } = await supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'job_seeker');
 
   // 2. Fetch Latest Jobs (Limit 4)
   const { data: latestJobs } = await supabase
     .from('jobs')
-    .select('*')
+    .select(PUBLIC_JOB_COLUMNS)
     .eq('is_active', true)
     .order('created_at', { ascending: false })
     .limit(12);
@@ -45,7 +46,7 @@ export default async function LandingPage() {
     .order('published_at', { ascending: false })
     .limit(8);
 
-  const jobsShown = (latestJobs || []).filter((j) => isSaudiOrRemote(j.city)).slice(0, 4);
+  const jobsShown = ((latestJobs || []) as any[]).filter((j: any) => isSaudiOrRemote(j.city)).slice(0, 4);
   const postsShown = (latestPosts || []).filter((p) => !isTestPost(p)).slice(0, 3);
   const showStats = (jobsCount || 0) + (seekersCount || 0) + (companiesCount || 0) > 0;
 

@@ -266,7 +266,9 @@ export class JobAggregatorService {
                 fetch: async () => this.fetchFromJobibaSaudi(),
             },
             {
-                id: 'mshatly', name: 'job.mshatly.com', termsStatus: 'approved',
+                id: 'mshatly', name: 'job.mshatly.com',
+                // OFF by default. Turn on with one Vercel env var: ENABLE_MSHATLY=true
+                termsStatus: process.env.ENABLE_MSHATLY === 'true' ? 'approved' : 'pending',
                 termsNote: 'robots allows crawling, no terms page; facts only, AI-rewritten, no source link, low rate.',
                 fetch: async () => this.fetchFromMshatly(),
             },
