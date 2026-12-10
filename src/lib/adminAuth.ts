@@ -25,3 +25,17 @@ export async function isAdminRequest(): Promise<boolean> {
         return profile?.is_admin === true;
     } catch { return false; }
 }
+
+// The logged-in admin's Supabase user id (null when access is by the signed cookie only).
+export async function getAdminUserId(): Promise<string | null> {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) return null;
+    try {
+        const store = await cookies();
+        const supabase = createServerClient(url, key, { cookies: { getAll: () => store.getAll(), setAll: () => {} } });
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return null;
+        const { data: profile } = await supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
+        return profile?.is_admin === true ? user.id : null;
+    } catch { return null; }
+}

@@ -479,10 +479,15 @@ export default function AdminDashboard() {
                         </h1>
                         <p className="text-gray-400 mt-1">التحكم الكامل في منصة مسار</p>
                     </div>
+                    <div className="flex items-center gap-2">
+                    <Link href="/admin/intake" className="bg-teal-600 hover:bg-teal-500 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2">
+                        ✨ إضافة وظائف بالذكاء الاصطناعي (لصق إعلانات)
+                    </Link>
                     <Link href="/dashboard" className="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2">
                         <LayoutDashboard className="h-4 w-4" />
                         العودة للموقع
                     </Link>
+                    </div>
                 </div>
 
                 {/* Toast Notification */}
@@ -748,6 +753,16 @@ export default function AdminDashboard() {
                                                 <div className="text-gray-400">مكررة تم تخطيها:</div>
                                                 <div className="text-base font-bold text-yellow-400 mt-1">{syncReport.alreadyExisted}</div>
                                             </div>
+                                            <div className="bg-black/30 p-2.5 rounded-lg border border-emerald-500/20">
+                                                <div className="text-gray-400">تخطيناها (بدون رقم أو إيميل):</div>
+                                                <div className="text-base font-bold text-orange-400 mt-1">{syncReport.skippedNoContact ?? 0}</div>
+                                            </div>
+                                            {(syncReport.skippedNotRewritten ?? 0) > 0 && (
+                                            <div className="bg-black/30 p-2.5 rounded-lg border border-emerald-500/20">
+                                                <div className="text-gray-400">تخطيناها (الذكاء ما أعاد صياغتها):</div>
+                                                <div className="text-base font-bold text-orange-400 mt-1">{syncReport.skippedNotRewritten}</div>
+                                            </div>
+                                            )}
                                             <div className="bg-black/30 p-2.5 rounded-lg border border-emerald-500/20">
                                                 <div className="text-gray-400">عولجت بالذكاء الاصطناعي:</div>
                                                 <div className="text-base font-bold text-teal-300 mt-1">{syncReport.newJobsProcessed}</div>

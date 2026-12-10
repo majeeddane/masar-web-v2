@@ -1,6 +1,7 @@
+import type { SourceAdapter } from '@/services/sources';
 import { createClient } from '@supabase/supabase-js';
 import { SAUDI_CITIES } from '@/lib/constants';
-import { processRealJobWithAI, RawJobInput, ProcessedRealJob } from '@/lib/ai';
+import { processRealJobWithAI, extractEmails, extractSaudiPhones, RawJobInput, ProcessedRealJob } from '@/lib/ai';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://xyz.supabase.co';
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder';
@@ -26,6 +27,8 @@ export interface SyncReport {
     failed: number;
     insertedJobs: Array<{ title: string; company: string; category: string; url: string }>;
     errors: string[];
+    skippedNoContact: number;
+    skippedNotRewritten: number;
     reconcile?: { closed: number; reopened: number; skipped?: string };
 }
 
@@ -97,6 +100,46 @@ export class JobAggregatorService {
         }
         // complete only if the chain ended by itself (no next link) after at least one page with jobs
         return { jobs: out, seen, complete: pages > 0 && seen.size > 0, pages, reason: seen.size === 0 ? 'empty feed' : undefined };
+    }
+
+    // Source: job.mshatly.com public RSS feed (robots.txt allows crawling; no terms page found).
+    // Polite: identified User-Agent, max 3 feed pages, 1.5 s between requests, stops on any non-200.
+    // Only FACTS are kept: every ad is rewritten by the AI in its own words (see ProcessedRealJob/factsOnly); no source link is stored.
+    async fetchFromMshatly(): Promise<{ jobs: RawJobInput[]; complete: boolean; pages: number; reason?: string }> {
+        const headers = { 'User-Agent': 'MasarPlatform/2.0 (+https://masar-web-v2.vercel.app)', 'Accept': 'application/rss+xml' };
+        const out: RawJobInput[] = [];
+        let pages = 0;
+        const decode = (x: string) => x.replace(/<!\[CDATA\[|\]\]>/g, '');
+        for (let page = 1; page <= 3; page++) {
+            try {
+                if (page > 1) await new Promise(r => setTimeout(r, 1500));
+                const res = await fetch(`https://job.mshatly.com/feed/${page > 1 ? `?paged=${page}` : ''}`, { headers, signal: AbortSignal.timeout(15_000), cache: 'no-store' });
+                if (!res.ok) return { jobs: out, complete: false, pages, reason: `HTTP ${res.status}` };
+                const xml = await res.text();
+                pages++;
+                const items = xml.split('<item>').slice(1);
+                if (!items.length) break;
+                for (const it of items) {
+                    const title = decode((it.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '').trim();
+                    const guid = (it.match(/\?p=(\d+)/) || [])[1];
+                    const html = decode((it.match(/<content:encoded>([\s\S]*?)<\/content:encoded>/) || [])[1] || '');
+                    if (!title || !guid || !html) continue;
+                    out.push({
+                        title,
+                        company: '',
+                        description: html,
+                        url: `src://mshatly/${guid}`, // private dedupe key; not an http link, so it can never be shown as a link
+                        location: '',
+                        job_type: 'Full-time',
+                        source_name: 'mshatly',
+                        factsOnly: true,
+                    });
+                }
+            } catch (e: any) {
+                return { jobs: out, complete: false, pages, reason: String(e?.message || e) };
+            }
+        }
+        return { jobs: out, complete: true, pages };
     }
 
     // The sync owner: imported jobs belong to this profile. Employer-posted jobs never do.
@@ -203,6 +246,8 @@ export class JobAggregatorService {
             newJobsProcessed: 0,
             successfullyInserted: 0,
             failed: 0,
+            skippedNoContact: 0,
+            skippedNotRewritten: 0,
             insertedJobs: [],
             errors: []
         };
@@ -213,10 +258,31 @@ export class JobAggregatorService {
         // Add approved Saudi sources here (licensed feed / official API / employer-submitted feed),
         // each returning RawJobInput[] with a source link. See SAUDI-SOURCES.md.
         const syncUserId = await this.getSyncUserId();
-        const feed = await this.fetchFromJobibaSaudi();
-        rawJobsList.push(...feed.jobs);
-        report.reconcile = await this.reconcileJobiba(feed, syncUserId);
-        console.log('[Jobiba] pages:', feed.pages, 'complete:', feed.complete, 'reconcile:', JSON.stringify(report.reconcile));
+        // Registered sources. Only adapters with termsStatus 'approved' are read; the rest are listed but never fetched.
+        const adapters: SourceAdapter[] = [
+            {
+                id: 'jobiba', name: 'Jobiba', termsStatus: 'approved', linkPrefix: JOBIBA_JOB_PREFIX,
+                termsNote: 'Public feed offered to aggregators; written storage permission still pending.',
+                fetch: async () => this.fetchFromJobibaSaudi(),
+            },
+            {
+                id: 'mshatly', name: 'job.mshatly.com', termsStatus: 'approved',
+                termsNote: 'robots allows crawling, no terms page; facts only, AI-rewritten, no source link, low rate.',
+                fetch: async () => this.fetchFromMshatly(),
+            },
+        ];
+        for (const ad of adapters.filter(a => a.termsStatus === 'approved')) {
+            try {
+                const feed: any = await ad.fetch();
+                rawJobsList.push(...feed.jobs);
+                if (ad.id === 'jobiba') {
+                    report.reconcile = await this.reconcileJobiba(feed, syncUserId);
+                    console.log('[Jobiba] pages:', feed.pages, 'complete:', feed.complete, 'reconcile:', JSON.stringify(report.reconcile));
+                }
+            } catch (e: any) {
+                report.errors.push(`المصدر ${ad.name}: ${e?.message || e}`);
+            }
+        }
 
         report.totalFetched = rawJobsList.length;
 
@@ -229,12 +295,19 @@ export class JobAggregatorService {
         const normKey = (t: string, c: string, l?: string) => `${t}|${c}|${l || ''}`.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, ' ').trim();
         {
             const sb = getAdminSupabase();
-            const { data: recent } = await sb.from('jobs').select('title, company_name, location').eq('user_id', syncUserId).like('application_link', JOBIBA_JOB_PREFIX + '%').limit(10000);
+            const { data: recent } = await sb.from('jobs').select('title, company_name, location').eq('user_id', syncUserId).limit(10000);
             const have = new Set((recent || []).map((r: any) => normKey(r.title, r.company_name)));
             const seenBatch = new Set<string>();
             for (let i = uniqueJobs.length - 1; i >= 0; i--) {
                 const k = normKey(uniqueJobs[i].title, uniqueJobs[i].company);
                 if (seenBatch.has(k) || have.has(k)) { uniqueJobs.splice(i, 1); report.alreadyExisted++; } else seenBatch.add(k);
+            }
+        }
+        // Contact-only publishing: a job is published only if its ad text has a phone or an email (REQUIRE_CONTACT=false turns this off).
+        if (process.env.REQUIRE_CONTACT !== 'false') {
+            for (let i = uniqueJobs.length - 1; i >= 0; i--) {
+                const txt = `${uniqueJobs[i].title} ${uniqueJobs[i].description}`;
+                if (extractEmails(txt).length === 0 && extractSaudiPhones(txt).length === 0) { uniqueJobs.splice(i, 1); report.skippedNoContact++; }
             }
         }
         uniqueJobs.splice(limitPerSource);
@@ -259,6 +332,8 @@ export class JobAggregatorService {
             const rawJob = uniqueJobs[idx];
             try {
                 const processed = processedList[idx];
+                // third-party text is published only after the AI rewrote it in its own words
+                if (rawJob.factsOnly && !processed.ai_used) { report.skippedNotRewritten++; continue; }
 
                 const payload = {
                     user_id: defaultUserId,

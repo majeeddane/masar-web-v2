@@ -16,7 +16,10 @@ export default function JobDetailsPage() {
     const router = useRouter();
     const [job, setJob] = useState<any>(null);
     const [loading, setLoading] = useState(true);
-    const [showContactOptions, setShowContactOptions] = useState(false);
+    const [has, setHas] = useState<{ phone: boolean; email: boolean; link: boolean }>({ phone: false, email: false, link: false });
+    const [reveal, setReveal] = useState<{ phone: string | null; email: string | null; link: string | null; whatsapp: string | null } | null>(null);
+    const [revealing, setRevealing] = useState(false);
+    const [revealError, setRevealError] = useState('');
 
     const supabase = getSupabaseBrowserClient();
 
@@ -24,7 +27,7 @@ export default function JobDetailsPage() {
         const fetchJob = async () => {
             const { data, error } = await supabase
                 .from('jobs')
-                .select('*')
+                .select('id,title,category,company_name,city,location,job_type,salary_range,description,user_id,is_active,created_at,application_link')
                 .eq('id', params.id)
                 .single();
 
@@ -35,7 +38,10 @@ export default function JobDetailsPage() {
             }
             setLoading(false);
         };
-        if (params.id) fetchJob();
+        if (params.id) {
+            fetchJob();
+            fetch(`/api/jobs/${params.id}/contact`, { cache: 'no-store' }).then(r => r.json()).then(d => setHas({ phone: !!d.phone, email: !!d.email, link: !!d.link })).catch(() => {});
+        }
     }, [params.id, supabase]);
 
     if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-emerald-600 w-10 h-10" /></div>;
@@ -48,7 +54,18 @@ export default function JobDetailsPage() {
     );
 
     const whatsappMessage = encodeURIComponent(`أهلاً، أنا مهتم بخصوص إعلان الوظيفة: (${job.title}) المنشور على منصة مسار.`);
-    const whatsappUrl = `https://wa.me/${(job.contact_phone || job.phone_number)?.replace(/\s/g, '')}?text=${whatsappMessage}`;
+    const doReveal = async () => {
+        if (reveal || revealing) return;
+        setRevealing(true); setRevealError('');
+        try {
+            const r = await fetch(`/api/jobs/${job.id}/contact`, { method: 'POST' });
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.error === 'no_contact' ? 'لا توجد بيانات تواصل لهذه الوظيفة.' : (d.error || 'تعذر إظهار البيانات.'));
+            setReveal(d);
+        } catch (e: any) { setRevealError(e?.message || 'تعذر إظهار البيانات، حاول مرة ثانية.'); }
+        setRevealing(false);
+    };
+    const hasContact = has.phone || has.email || has.link;
 
     return (
         <div className="min-h-screen bg-gray-50 pt-8 pb-12 px-4" dir="rtl">
@@ -106,56 +123,61 @@ export default function JobDetailsPage() {
                                 </Link>
                             ) : null}
 
-                            {(job.contact_phone || job.phone_number || job.contact_email) && (
-                                <div className="relative">
-                                    <button onClick={() => setShowContactOptions(!showContactOptions)} className="w-full flex items-center justify-center gap-3 bg-[#115d9a] text-white py-4 rounded-2xl font-black shadow-lg hover:bg-[#0e4d82] transition-all">
-                                        <Phone className="w-6 h-6" /> تواصل مع جهة التوظيف <ChevronDown className={`w-5 h-5 transition-transform ${showContactOptions ? 'rotate-180' : ''}`} />
-                                    </button>
-
-                                    {showContactOptions && (
-                                        <div className="absolute top-full left-0 right-0 mt-3 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200">
-                                            {(job.contact_phone || job.phone_number) && (
-                                                <a href={`tel:${job.contact_phone || job.phone_number}`} className="flex items-center gap-4 px-6 py-5 hover:bg-slate-50 border-b border-slate-50">
-                                                    <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center"><Phone className="w-6 h-6" /></div>
-                                                    <div className="text-right">
-                                                        <span className="block text-sm font-black text-slate-800">اتصال هاتف</span>
-                                                        <span className="text-xs text-slate-400 font-bold" suppressHydrationWarning>{job.contact_phone || job.phone_number}</span>
-                                                    </div>
+                            {hasContact && (
+                                <div className="md:col-span-2 rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
+                                    <p className="mb-3 text-center text-sm font-bold text-slate-500">تواصل مباشرة مع جهة التوظيف</p>
+                                    {!reveal ? (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            {has.phone && (
+                                                <button onClick={doReveal} disabled={revealing} className="flex items-center justify-center gap-3 bg-[#115d9a] text-white py-4 rounded-2xl font-black shadow-lg hover:bg-[#0e4d82] transition-all disabled:opacity-60">
+                                                    {revealing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Phone className="w-6 h-6" />} إظهار الرقم
+                                                </button>
+                                            )}
+                                            {has.email && (
+                                                <button onClick={doReveal} disabled={revealing} className="flex items-center justify-center gap-3 bg-orange-50 text-orange-600 py-4 rounded-2xl font-black border border-orange-100 hover:bg-orange-100 transition-all disabled:opacity-60">
+                                                    {revealing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Mail className="w-6 h-6" />} إظهار البريد
+                                                </button>
+                                            )}
+                                            {has.link && (
+                                                <button onClick={doReveal} disabled={revealing} className="flex items-center justify-center gap-3 bg-emerald-50 text-emerald-700 py-4 rounded-2xl font-black border border-emerald-100 hover:bg-emerald-100 transition-all disabled:opacity-60">
+                                                    {revealing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Globe className="w-6 h-6" />} إظهار رابط التقديم
+                                                </button>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            {reveal.phone && (
+                                                <a href={`tel:${reveal.phone}`} className="flex items-center gap-3 rounded-2xl bg-white border border-slate-100 px-4 py-4 hover:bg-slate-50">
+                                                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600"><Phone className="w-5 h-5" /></span>
+                                                    <span className="text-right"><span className="block text-xs font-bold text-slate-400">اتصال</span><span dir="ltr" className="block text-base font-black text-slate-800">{reveal.phone}</span></span>
                                                 </a>
                                             )}
-                                            {(job.contact_phone || job.phone_number) && (
-                                                <a href={whatsappUrl} target="_blank" className="flex items-center gap-4 px-6 py-5 hover:bg-green-50 transition-colors border-b border-slate-50">
-                                                    <div className="w-12 h-12 bg-green-50 text-green-600 rounded-xl flex items-center justify-center"><MessageCircle className="w-6 h-6" /></div>
-                                                    <div className="text-right"><span className="block text-sm font-black text-slate-800">واتساب</span><span className="text-xs text-slate-400 font-bold">مراسلة فورية</span></div>
+                                            {reveal.whatsapp && (
+                                                <a href={`https://wa.me/${reveal.whatsapp}?text=${whatsappMessage}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-white border border-slate-100 px-4 py-4 hover:bg-green-50">
+                                                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-green-50 text-green-600"><MessageCircle className="w-5 h-5" /></span>
+                                                    <span className="text-right"><span className="block text-sm font-black text-slate-800">واتساب</span><span className="text-xs font-bold text-slate-400">مراسلة فورية</span></span>
                                                 </a>
                                             )}
-                                            {job.contact_email && (
-                                                <a href={`mailto:${job.contact_email}`} className="flex items-center gap-4 px-6 py-5 hover:bg-orange-50 transition-colors">
-                                                    <div className="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center"><Mail className="w-6 h-6" /></div>
-                                                    <div className="text-right"><span className="block text-sm font-black text-slate-800">البريد الإلكتروني</span><span className="text-xs text-slate-400 font-bold" suppressHydrationWarning>{job.contact_email}</span></div>
+                                            {reveal.link && (
+                                                <a href={reveal.link} target="_blank" rel="nofollow noopener noreferrer" className="flex items-center gap-3 rounded-2xl bg-white border border-slate-100 px-4 py-4 hover:bg-emerald-50 sm:col-span-2">
+                                                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Globe className="w-5 h-5" /></span>
+                                                    <span className="text-right min-w-0"><span className="block text-sm font-black text-slate-800">رابط التقديم</span><span dir="ltr" className="block break-all text-xs font-bold text-slate-400">{reveal.link}</span></span>
+                                                </a>
+                                            )}
+                                            {reveal.email && (
+                                                <a href={`mailto:${reveal.email}?subject=${encodeURIComponent('بخصوص وظيفة: ' + job.title)}`} className="flex items-center gap-3 rounded-2xl bg-white border border-slate-100 px-4 py-4 hover:bg-orange-50 sm:col-span-2">
+                                                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><Mail className="w-5 h-5" /></span>
+                                                    <span className="text-right min-w-0"><span className="block text-xs font-bold text-slate-400">البريد الإلكتروني</span><span dir="ltr" className="block break-all text-base font-black text-slate-800">{reveal.email}</span></span>
                                                 </a>
                                             )}
                                         </div>
                                     )}
+                                    {revealError && <p className="mt-3 text-center text-sm font-bold text-red-600">{revealError}</p>}
                                 </div>
                             )}
 
-                            {job.contact_email && (
-                                <a href={`mailto:${job.contact_email}`} className="flex items-center justify-center gap-3 bg-orange-50 text-orange-600 py-4 rounded-2xl font-black border border-orange-100 hover:bg-orange-100 transition-all shadow-sm">
-                                    <Mail className="w-6 h-6" /> إرسال بريد إلكتروني
-                                </a>
-                            )}
-
-                            {/* رابط التقديم الخارجي */}
                             {jobSource(job.application_link || job.source_url) && (
-                                <p className="md:col-span-2 text-center text-sm text-gray-500">المصدر: <a href={jobSource(job.application_link || job.source_url)!.url} target="_blank" rel="noopener noreferrer" className="font-bold text-[#115d9a] hover:underline">Jobiba</a></p>
-                            )}
-                            {(job.application_link || job.source_url) && (
-                                <div className="md:col-span-2">
-                                    <a href={job.application_link || job.source_url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white py-4 px-8 rounded-2xl font-black hover:from-emerald-500 hover:to-teal-500 transition-all shadow-xl hover:shadow-emerald-500/25 w-full text-lg">
-                                        <Globe className="w-6 h-6 text-white" /> التقديم المباشر على الوظيفة (الرابط الرسمي)
-                                    </a>
-                                </div>
+                                <p className="md:col-span-2 text-center text-xs text-gray-400">المصدر: Jobiba</p>
                             )}
                         </div>
                     </div>
