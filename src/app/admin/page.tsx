@@ -480,6 +480,9 @@ export default function AdminDashboard() {
                         <p className="text-gray-400 mt-1">التحكم الكامل في منصة مسار</p>
                     </div>
                     <div className="flex items-center gap-2">
+                    <Link href="/admin/drafts" className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2">
+                        📥 مسودات الوظائف (مراجعة ونشر)
+                    </Link>
                     <Link href="/admin/intake" className="bg-teal-600 hover:bg-teal-500 text-white px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2">
                         ✨ إضافة وظائف بالذكاء الاصطناعي (لصق إعلانات)
                     </Link>

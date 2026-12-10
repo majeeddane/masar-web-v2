@@ -164,14 +164,16 @@ export class JobAggregatorService {
         const supabase = getAdminSupabase();
         const { data: rows, error } = await supabase
             .from('jobs')
-            .select('id, application_link, is_active')
+            .select('id, application_link, is_active, type')
             .eq('user_id', syncUserId)
             .like('application_link', JOBIBA_JOB_PREFIX + '%')
             .limit(20000);
         if (error || !rows) return { closed: 0, reopened: 0, skipped: `could not list imported jobs: ${error?.message}` };
-        const active = rows.filter((r: any) => r.is_active);
+        // drafts and rejected rows are managed in the admin review queue, never by reconcile
+        const live = rows.filter((r: any) => r.type !== 'draft' && r.type !== 'rejected');
+        const active = live.filter((r: any) => r.is_active);
         const toClose = active.filter((r: any) => !feed.seen.has(normalizeJobUrl(r.application_link)));
-        const toReopen = rows.filter((r: any) => !r.is_active && feed.seen.has(normalizeJobUrl(r.application_link)));
+        const toReopen = live.filter((r: any) => !r.is_active && feed.seen.has(normalizeJobUrl(r.application_link)));
         // safety net: a sudden mass disappearance is treated as a bad read, not as real closures
         if (active.length >= 20 && toClose.length > active.length * 0.5) {
             return { closed: 0, reopened: 0, skipped: `would close ${toClose.length}/${active.length} jobs at once, treated as a bad read` };
@@ -357,7 +359,9 @@ export class JobAggregatorService {
                     email: processed.contact_email || null,
                     contact_email: processed.contact_email || null,
                     application_link: processed.application_link,
-                    is_active: true
+                    // saved as a DRAFT for the daily admin review (AUTO_PUBLISH=true would publish directly)
+                    is_active: process.env.AUTO_PUBLISH === 'true',
+                    ...(process.env.AUTO_PUBLISH === 'true' ? {} : { type: 'draft' }),
                 };
 
                 const { data, error } = await supabase.from('jobs').insert(payload).select('id').single();
